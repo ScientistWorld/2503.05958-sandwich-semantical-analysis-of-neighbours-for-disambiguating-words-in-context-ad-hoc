@@ -26,5 +26,4 @@
 - Restored `core_claim_plus` because the core WSD benefit is reproduced on more than one public setting; not claiming `secondary_claims` because the POS-ablation direction did not match the paper.
 
 ## Stop Justification
-- Completed a usable `core_claim_plus` reproduction environment with method, baseline, evaluator, scoring, scripts, downloads, and container setup.
-- Higher milestones would require preparing non-redistributable or heavier resources such as BabelNet/SemCor/Raganato/XL-WSD, additional backbones, or ablations that reproduce the paper's secondary-claim direction.
+- Completed at milestone `core_claim_plus`.
