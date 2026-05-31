@@ -13,4 +13,8 @@
 - Found a plausible reduced SANDWiCH implementation, but no completed run or `scores.json`.
 - Resubmitting the smoke job before claiming `method_runs`.
 
+### [2026-05-31 10:25] - none
+- Reviewed failed job `2fc085a0-ce6`.
+- Fixed WordNet adjective satellite candidate generation and resubmitted the smoke job.
+
 ## Stop Justification

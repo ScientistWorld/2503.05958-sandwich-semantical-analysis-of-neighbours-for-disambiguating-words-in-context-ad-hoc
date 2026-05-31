@@ -14,6 +14,14 @@ from nltk.corpus import wordnet as wn
 POS = ["n", "v", "a", "r"]
 
 
+def pos_bucket(pos: str) -> str:
+    return "a" if pos == "s" else pos
+
+
+def candidate_synsets(lemma: str, pos: str):
+    return [s for s in wn.synsets(lemma, pos=pos) if pos_bucket(s.pos()) == pos]
+
+
 def ensure_nltk(data_dir: Path) -> None:
     nltk.data.path.insert(0, str(data_dir))
     for resource in ["corpora/wordnet", "corpora/omw-1.4"]:
@@ -70,13 +78,13 @@ def gloss(synset_name: str) -> str:
 
 
 def build_neighborhoods(lemma: str, pos: str, max_neighbors: int = 8) -> dict[str, list[str]]:
-    candidates = [s for s in wn.synsets(lemma, pos=pos) if s.pos() == pos]
+    candidates = candidate_synsets(lemma, pos)
     raw = {}
     for syn in candidates:
         nodes = [syn] + related_synsets(syn)
         seen = []
         for node in nodes:
-            if node.pos() == pos and node.name() not in seen:
+            if pos_bucket(node.pos()) == pos and node.name() not in seen:
                 seen.append(node.name())
             if len(seen) >= max_neighbors:
                 break
@@ -106,13 +114,13 @@ def make_records(seed: int, max_per_pos: int, min_senses: int = 2):
                 continue
             for lemma_obj in syn.lemmas():
                 lemma = lemma_obj.name().lower()
-                if len(wn.synsets(lemma, pos=pos)) >= min_senses:
+                if len(candidate_synsets(lemma, pos)) >= min_senses:
                     by_lemma[lemma].append(syn)
         lemmas = list(by_lemma)
         rng.shuffle(lemmas)
         count = 0
         for lemma in lemmas:
-            usable = [s for s in dict.fromkeys(by_lemma[lemma]) if s.examples()]
+            usable = [s for s in dict.fromkeys(by_lemma[lemma]) if s.examples() and pos_bucket(s.pos()) == pos]
             if len({s.name() for s in usable}) < 2:
                 continue
             for syn in usable[:2]:
@@ -124,7 +132,7 @@ def make_records(seed: int, max_per_pos: int, min_senses: int = 2):
                         "pos": pos,
                         "sentence": mark_target(sent, lemma),
                         "gold": syn.name(),
-                        "candidates": [s.name() for s in wn.synsets(lemma, pos=pos) if s.pos() == pos],
+                        "candidates": [s.name() for s in candidate_synsets(lemma, pos)],
                         "neighborhoods": build_neighborhoods(lemma, pos),
                     }
                 )

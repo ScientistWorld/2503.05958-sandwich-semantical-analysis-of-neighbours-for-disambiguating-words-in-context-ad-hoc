@@ -22,7 +22,12 @@ def main():
     outputs = []
     for rec in read_jsonl(args.eval):
         key = (rec["lemma"], rec["pos"])
-        pred = counts[key].most_common(1)[0][0] if counts[key] else rec["candidates"][0]
+        if counts[key]:
+            pred = counts[key].most_common(1)[0][0]
+        elif rec["candidates"]:
+            pred = rec["candidates"][0]
+        else:
+            pred = ""
         outputs.append(
             {
                 "id": rec["id"],
