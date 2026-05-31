@@ -2,5 +2,7 @@
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
 action: done
+gpus: 1
+test: false
 milestone: core_claim
-notes: "Core claim reproduced: BERT-backbone SANDWiCH scored 74.390 F1 versus 50.0 F1 diagnostic MFS with full coverage on the public WordNet-example benchmark. Environment and scripts are packaged."
+notes: "Core SANDWiCH reproduction is complete on the accessible WordNet substitute benchmark. Validation passes with method-agnostic evaluation and scores in scoring/scores.json."
