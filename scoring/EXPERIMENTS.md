@@ -8,4 +8,4 @@ The experiment is intended to establish the paper's core claim at a reusable sca
 
 ## wordnet_random_split_wsd
 
-This experiment repeats the same public WordNet WSD task on a random context split rather than the paired held-out-context split. It is an additional setting for checking that the reproduced method is not tuned only to one data partition. Scores use the same artifact interface and metrics as the primary experiment.
+This experiment repeats the same public WordNet WSD task on a random context split rather than the paired held-out-context split. It is an additional setting for checking that the reproduced method is not tuned only to one data partition. Scores use the same artifact interface and metrics as the primary experiment. The current run supports the same direction of effect: the method improves over the diagnostic MFS baseline while preserving full coverage.

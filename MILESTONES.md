@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: core_claim_plus**
 
 ## Progress Log
 
@@ -44,5 +44,11 @@
 - `python validate.py --compare` passes for the existing paired-split result.
 - Added a second WordNet random-split scoring target and prepared a combined paired+random GPU run to attempt `core_claim_plus`.
 
+### [2026-05-31 13:21] - core_claim_plus
+- Job `36853bca-e24` completed the combined paired and random WordNet split run with exit code 0.
+- Paired split: SANDWiCH scored 75.897 F1 with full coverage versus the 50.0 F1 diagnostic MFS baseline.
+- Random split: SANDWiCH scored 66.389 F1 with full coverage versus the 8.611 F1 diagnostic MFS baseline.
+- `python validate.py --compare` passes with both scored experiments.
+
 ## Stop Justification
-- Current trusted milestone is `core_claim`; a follow-up job is submitted to test whether the reproduction reaches `core_claim_plus`.
+- Completed at milestone `core_claim_plus`. Further progress would require additional paper sections such as multilingual XL-WSD, SemCor/Raganato if redistribution is prepared, or ablation studies.

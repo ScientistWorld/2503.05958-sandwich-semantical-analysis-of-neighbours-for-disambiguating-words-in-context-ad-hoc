@@ -37,6 +37,13 @@ python -m eval.evaluate \
   --metadata outputs/random/method_metadata.json \
   --experiment-name wordnet_random_split_wsd \
   --out tmp/random_scores.json
+python -m eval.evaluate \
+  --mfs outputs/random/mfs_predictions.jsonl \
+  --sandwich outputs/no_sandwich_predictions.jsonl \
+  --include-mfs \
+  --experiment-name wordnet_random_split_wsd \
+  --out tmp/random_baseline_scores.json
 
 python -m eval.merge_scores --out scoring/scores.json tmp/paired_scores.json tmp/random_scores.json
+python -m eval.merge_scores --out scoring/baseline_scores.json scoring/baseline_scores.json tmp/random_baseline_scores.json
 python validate.py --compare

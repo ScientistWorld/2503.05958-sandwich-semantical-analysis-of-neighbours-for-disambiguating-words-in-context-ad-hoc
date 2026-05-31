@@ -28,7 +28,7 @@
 
 ## Results
 
-- Current milestone: `core_claim`.
+- Current milestone: `core_claim_plus`.
 - Leakage-free DeBERTa-v3 run:
   - `sandwich_wordnet`: `f1_all` 35.5, `f1_nouns` 28.571, `f1_verbs` 32.653, `coverage` 100.0, `param_count_M` 110.0.
   - Diagnostic MFS baseline on the same substitute split: `f1_all` 12.5 with full coverage.
@@ -53,13 +53,15 @@
 - BERT-backbone core run `ec8f6f1b-aa7`:
   - `sandwich_wordnet`: `f1_all` 74.390, `f1_nouns` 78.333, `f1_verbs` 68.611, `coverage` 100.0, `param_count_M` 328.454.
   - Diagnostic MFS baseline on the same paired split: `f1_all` 50.0, `f1_nouns` 50.0, `f1_verbs` 50.0, `coverage` 100.0.
-- Pending combined job:
-  - Re-runs the paired split and adds `wordnet_random_split_wsd` with the same SANDWiCH pipeline.
-  - If both settings support the same benefit-over-baseline claim, the milestone can move to `core_claim_plus`.
+- Combined job `36853bca-e24`:
+  - `wordnet_examples_wsd` / paired split: `sandwich_wordnet` reached `f1_all` 75.897, `f1_nouns` 78.611, `f1_verbs` 73.611, `coverage` 100.0, `param_count_M` 328.454.
+  - Diagnostic paired MFS baseline: `f1_all` 50.0 with full coverage.
+  - `wordnet_random_split_wsd`: `sandwich_wordnet` reached `f1_all` 66.389, `f1_nouns` 69.880, `f1_verbs` 60.227, `coverage` 100.0, `param_count_M` 328.454.
+  - Diagnostic random MFS baseline: `f1_all` 8.611 with full coverage.
 
 ## Remaining
 
-- The next submitted job adds one more data split. Higher milestones after that would require SemCor/Raganato data if public access is prepared, additional paper baselines/backbones, or ablations over neighborhood size.
+- Higher milestones would require SemCor/Raganato data if public access is prepared, additional paper baselines/backbones, multilingual experiments, or ablations over neighborhood size.
 
 ## Issues
 
@@ -83,6 +85,7 @@
 - Job `bd83e144-8af` retained balanced positives/negatives (`coarse` 2654/2654, `nv` 4159/4159, `nonverb` 4657/4657) but still predicted the first WordNet candidate for all 1394 evaluation rows. The next run enriches candidate and neighborhood-node text with training-only examples while keeping held-out evaluation sentences excluded.
 - Job `82b98b9d-1f1` also predicted the first WordNet candidate for all 1394 evaluation rows. Since the same SANDWiCH pipeline previously learned with BERT-family weights, the next run uses `bert-base-uncased` to isolate a DeBERTa-v3 training/tokenization failure from the method itself.
 - Job `ec8f6f1b-aa7` fixed the collapse: only 443 of 1394 predictions matched the first candidate, and SANDWiCH produced 1037 correct predictions versus 697 for MFS.
+- Job `36853bca-e24` completed the added random split without runtime errors and produced a second positive result, raising the milestone to `core_claim_plus`.
 
 ## Deviations from Paper
 

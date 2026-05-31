@@ -10,6 +10,17 @@
           "param_count_M": 0.0
         }
       }
+    },
+    "wordnet_random_split_wsd": {
+      "results": {
+        "mfs_wordnet": {
+          "f1_all": 8.61111111111111,
+          "f1_nouns": 8.433734939759036,
+          "f1_verbs": 9.090909090909092,
+          "coverage": 100.0,
+          "param_count_M": 0.0
+        }
+      }
     }
   }
 }
