@@ -47,25 +47,53 @@ def keep_row(experiment: str, row: dict) -> bool:
     return stable_bucket(experiment, row.get("id", "")) == 0
 
 
+def candidate_count(row: dict) -> int:
+    raw_count = row.get("num_candidates")
+    if raw_count is not None:
+        return int(raw_count)
+    candidates = row.get("candidates")
+    if isinstance(candidates, list):
+        return len(candidates)
+    return 0
+
+
+def accuracy(rows: list[dict]) -> float:
+    if not rows:
+        return 0.0
+    return 100.0 * sum(1 for row in rows if row.get("prediction") == row.get("gold")) / len(rows)
+
+
 def summarize(rows: list[dict]) -> dict[str, float]:
     if not rows:
-        return {"f1_all": 0.0, "f1_nouns": 0.0, "f1_verbs": 0.0, "coverage": 0.0}
+        return {
+            "f1_all": 0.0,
+            "f1_nouns": 0.0,
+            "f1_verbs": 0.0,
+            "f1_adjectives": 0.0,
+            "f1_adverbs": 0.0,
+            "balanced_pos_accuracy": 0.0,
+            "high_ambiguity_accuracy": 0.0,
+            "coverage": 0.0,
+        }
     total = len(rows)
-    correct = sum(1 for row in rows if row.get("prediction") == row.get("gold"))
     by_pos: dict[str, list[dict]] = defaultdict(list)
     for row in rows:
         by_pos[str(row.get("pos", ""))].append(row)
 
     def pos_acc(pos: str) -> float:
-        vals = by_pos.get(pos, [])
-        if not vals:
-            return 0.0
-        return 100.0 * sum(1 for row in vals if row.get("prediction") == row.get("gold")) / len(vals)
+        return accuracy(by_pos.get(pos, []))
+
+    pos_scores = [accuracy(by_pos[pos]) for pos in ("n", "v", "a", "r") if by_pos.get(pos)]
+    high_ambiguity_rows = [row for row in rows if candidate_count(row) >= 5]
 
     return {
-        "f1_all": 100.0 * correct / total,
+        "f1_all": accuracy(rows),
         "f1_nouns": pos_acc("n"),
         "f1_verbs": pos_acc("v"),
+        "f1_adjectives": pos_acc("a"),
+        "f1_adverbs": pos_acc("r"),
+        "balanced_pos_accuracy": sum(pos_scores) / len(pos_scores) if pos_scores else 0.0,
+        "high_ambiguity_accuracy": accuracy(high_ambiguity_rows),
         "coverage": 100.0 * sum(1 for row in rows if row.get("prediction")) / total,
     }
 
@@ -181,7 +209,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=Path("scoring/scores_train.json"))
     args = parser.parse_args()
 
-    scores: dict[str, dict] = {"experiments": {}}
+    scores: dict[str, dict] = {"slice": SLICE, "experiments": {}}
     for artifact in discover_artifacts(args.outputs_dir):
         experiment = scores["experiments"].setdefault(artifact.experiment, {"results": {}})
         experiment["results"][artifact.method] = score_artifact(artifact)

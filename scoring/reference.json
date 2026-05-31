@@ -5,11 +5,15 @@
       "weight": 0.55,
       "primary_metric": "f1_all",
       "metrics": {
-        "f1_all": {"higher_is_better": true, "coefficient": 1.0},
-        "f1_nouns": {"higher_is_better": true, "coefficient": 0.25},
-        "f1_verbs": {"higher_is_better": true, "coefficient": 0.25},
-        "coverage": {"higher_is_better": true, "coefficient": 0.2},
-        "param_count_M": {"higher_is_better": false, "coefficient": -0.2}
+        "f1_all": {"higher_is_better": true, "coefficient": 1.0, "description": "Overall target-word sense selection accuracy on the WordNet-derived examples."},
+        "f1_nouns": {"higher_is_better": true, "coefficient": 0.15, "description": "Sense selection accuracy on noun targets, included to expose POS-specific shortcutting."},
+        "f1_verbs": {"higher_is_better": true, "coefficient": 0.15, "description": "Sense selection accuracy on verb targets, included because verbs are typically harder in WSD."},
+        "f1_adjectives": {"higher_is_better": true, "coefficient": 0.1, "description": "Sense selection accuracy on adjective targets, guarding against methods tuned only to noun and verb cases."},
+        "f1_adverbs": {"higher_is_better": true, "coefficient": 0.1, "description": "Sense selection accuracy on adverb targets, guarding against methods that ignore low-frequency POS groups."},
+        "balanced_pos_accuracy": {"higher_is_better": true, "coefficient": 0.35, "description": "Mean accuracy over nonempty noun, verb, adjective, and adverb slices, reducing reward for majority-POS overfitting."},
+        "high_ambiguity_accuracy": {"higher_is_better": true, "coefficient": 0.35, "description": "Accuracy on targets with at least five candidate senses, where trivial lexical heuristics are less reliable."},
+        "coverage": {"higher_is_better": true, "coefficient": 0.2, "description": "Percentage of target instances for which the method emits a nonempty prediction."},
+        "param_count_M": {"higher_is_better": false, "coefficient": -0.2, "description": "Reported trainable or backbone parameter count in millions, penalizing gains obtained only by scaling model size."}
       },
       "results": {
         "mfs_wordnet": {
@@ -35,11 +39,15 @@
       "weight": 0.2,
       "primary_metric": "f1_all",
       "metrics": {
-        "f1_all": {"higher_is_better": true, "coefficient": 1.0},
-        "f1_nouns": {"higher_is_better": true, "coefficient": 0.25},
-        "f1_verbs": {"higher_is_better": true, "coefficient": 0.25},
-        "coverage": {"higher_is_better": true, "coefficient": 0.2},
-        "param_count_M": {"higher_is_better": false, "coefficient": -0.2}
+        "f1_all": {"higher_is_better": true, "coefficient": 1.0, "description": "Overall target-word sense selection accuracy on the random-context split."},
+        "f1_nouns": {"higher_is_better": true, "coefficient": 0.15, "description": "Sense selection accuracy on noun targets in the random split."},
+        "f1_verbs": {"higher_is_better": true, "coefficient": 0.15, "description": "Sense selection accuracy on verb targets in the random split."},
+        "f1_adjectives": {"higher_is_better": true, "coefficient": 0.1, "description": "Sense selection accuracy on adjective targets in the random split."},
+        "f1_adverbs": {"higher_is_better": true, "coefficient": 0.1, "description": "Sense selection accuracy on adverb targets in the random split."},
+        "balanced_pos_accuracy": {"higher_is_better": true, "coefficient": 0.35, "description": "Mean random-split accuracy over nonempty POS slices, reducing reward for majority-POS overfitting."},
+        "high_ambiguity_accuracy": {"higher_is_better": true, "coefficient": 0.35, "description": "Random-split accuracy on targets with at least five candidate senses."},
+        "coverage": {"higher_is_better": true, "coefficient": 0.2, "description": "Percentage of random-split target instances for which the method emits a nonempty prediction."},
+        "param_count_M": {"higher_is_better": false, "coefficient": -0.2, "description": "Reported trainable or backbone parameter count in millions, penalizing gains obtained only by scaling model size."}
       },
       "results": {
         "mfs_wordnet": {
@@ -65,11 +73,15 @@
       "weight": 0.25,
       "primary_metric": "f1_all",
       "metrics": {
-        "f1_all": {"higher_is_better": true, "coefficient": 1.0},
-        "f1_nouns": {"higher_is_better": true, "coefficient": 0.15},
-        "f1_verbs": {"higher_is_better": true, "coefficient": 0.15},
-        "coverage": {"higher_is_better": true, "coefficient": 0.2},
-        "param_count_M": {"higher_is_better": false, "coefficient": -0.2}
+        "f1_all": {"higher_is_better": true, "coefficient": 1.0, "description": "Overall target-word sense selection accuracy for the full-vs-ablated comparison."},
+        "f1_nouns": {"higher_is_better": true, "coefficient": 0.1, "description": "Ablation-comparison accuracy on noun targets."},
+        "f1_verbs": {"higher_is_better": true, "coefficient": 0.1, "description": "Ablation-comparison accuracy on verb targets."},
+        "f1_adjectives": {"higher_is_better": true, "coefficient": 0.08, "description": "Ablation-comparison accuracy on adjective targets."},
+        "f1_adverbs": {"higher_is_better": true, "coefficient": 0.08, "description": "Ablation-comparison accuracy on adverb targets."},
+        "balanced_pos_accuracy": {"higher_is_better": true, "coefficient": 0.25, "description": "Mean ablation-comparison accuracy over nonempty POS slices."},
+        "high_ambiguity_accuracy": {"higher_is_better": true, "coefficient": 0.25, "description": "Ablation-comparison accuracy on targets with at least five candidate senses."},
+        "coverage": {"higher_is_better": true, "coefficient": 0.2, "description": "Percentage of ablation-comparison target instances for which the method emits a nonempty prediction."},
+        "param_count_M": {"higher_is_better": false, "coefficient": -0.2, "description": "Reported trainable or backbone parameter count in millions, penalizing gains obtained only by scaling model size."}
       },
       "results": {
         "sandwich_no_pos_wordnet": {
