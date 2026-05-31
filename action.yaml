@@ -1,4 +1,5 @@
-action: submit
+action: done
 gpus: 0
 test: false
-notes: "Run evaluate_train.sh and evaluate_test.sh against existing final prediction artifacts; populate scores_train/test."
+milestone: core_claim_plus
+notes: "Deterministic hash train/test split over existing WSD prediction artifacts; 36 train metric values and 36 test metric values. Train/test f1_all gaps are small (-0.2 to -2.2 points); random high-ambiguity drops 15.1 points on a small subset (24 train / 38 test), coverage and param_count are constant constraints, and the no-POS ablation slightly exceeds the full method on this reproduction."
