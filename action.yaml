@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: method_runs
-notes: "Run SANDWiCH on the paired WordNet-example split with disjoint train/eval contexts for the same supervised senses, using DeBERTa-v3-xsmall retrieval and DeBERTa-v3-small POS-separated class encoders for 5 epochs."
+notes: "Run SANDWiCH with positive-preserving balanced pair sampling on the paired WordNet-example split, using DeBERTa-v3-xsmall retrieval and DeBERTa-v3-small POS-separated class encoders for 8 epochs."

@@ -48,4 +48,5 @@ Check off items as you complete them. Order doesn't matter — work however make
 - [x] Download DeBERTa-v3-xsmall and DeBERTa-v3-small for compute-node offline use
 - [x] Run leakage-free DeBERTa SANDWiCH job
 - [x] Run corrected paper-formula SANDWiCH job
-- [ ] Run paired-split supervised-inventory SANDWiCH job
+- [x] Run paired-split supervised-inventory SANDWiCH job
+- [ ] Run balanced-pair SANDWiCH job

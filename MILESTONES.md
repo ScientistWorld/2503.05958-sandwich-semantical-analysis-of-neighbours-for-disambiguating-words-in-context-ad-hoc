@@ -19,4 +19,9 @@
 - SANDWiCH scored 36.389 F1 versus an 8.611 diagnostic MFS baseline with full coverage, but the absolute score is still too low for `core_claim`.
 - Added a paired WordNet-example split so the next job evaluates held-out contexts for supervised senses rather than mostly unseen-sense examples.
 
+### [2026-05-31 11:59] - method_runs
+- Job `90157168-231` completed the paired-split run with full coverage and valid scoring.
+- The paired split raised the diagnostic MFS baseline to 50.0 F1 while SANDWiCH scored 30.918 F1, so `core_claim` is not reached.
+- Added balanced negative sampling to the SANDWiCH cross-encoder training pools and prepared another GPU job.
+
 ## Stop Justification

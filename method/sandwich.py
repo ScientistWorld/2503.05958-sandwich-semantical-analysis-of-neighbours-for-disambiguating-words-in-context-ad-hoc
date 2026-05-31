@@ -69,6 +69,20 @@ def cluster_pairs(records, group: str, max_nodes_per_class: int):
     return pairs
 
 
+def balanced_pairs(pairs, seed: int, negative_ratio: float):
+    positives = [pair for pair in pairs if pair[2] == 1]
+    negatives = [pair for pair in pairs if pair[2] == 0]
+    rng = random.Random(seed)
+    rng.shuffle(positives)
+    rng.shuffle(negatives)
+    if positives and negative_ratio >= 0:
+        max_negatives = int(len(positives) * negative_ratio)
+        negatives = negatives[:max_negatives]
+    sampled = positives + negatives
+    rng.shuffle(sampled)
+    return sampled
+
+
 def train_model(name: str, model_dir: Path, pairs, args, device: torch.device, base_model: Path):
     tokenizer = AutoTokenizer.from_pretrained(base_model, local_files_only=True)
     tokenizer.add_tokens(["[D]"], special_tokens=True)
@@ -78,10 +92,15 @@ def train_model(name: str, model_dir: Path, pairs, args, device: torch.device, b
     model.resize_token_embeddings(len(tokenizer))
     model.to(device)
 
+    name_offset = sum(ord(ch) for ch in name)
+    pairs = balanced_pairs(pairs, args.seed + name_offset, args.negative_ratio)
     rng = random.Random(args.seed)
     rng.shuffle(pairs)
     if args.max_train_pairs and len(pairs) > args.max_train_pairs:
         pairs = pairs[: args.max_train_pairs]
+    num_pos = sum(1 for pair in pairs if pair[2] == 1)
+    num_neg = len(pairs) - num_pos
+    print(f"[sandwich] {name}: training pairs={len(pairs)} positives={num_pos} negatives={num_neg}")
     dataset = PairDataset(pairs, tokenizer, args.max_length)
     loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=True)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
@@ -182,6 +201,12 @@ def main():
     p.add_argument("--max-train-pairs", type=int, default=5000)
     p.add_argument("--max-nodes-per-class", type=int, default=4)
     p.add_argument("--top-k", type=int, default=30)
+    p.add_argument(
+        "--negative-ratio",
+        type=float,
+        default=2.0,
+        help="Maximum number of negative pairs to keep per positive pair during cross-encoder training.",
+    )
     p.add_argument("--seed", type=int, default=13)
     args = p.parse_args()
     retrieval_model = args.retrieval_model or args.base_model
