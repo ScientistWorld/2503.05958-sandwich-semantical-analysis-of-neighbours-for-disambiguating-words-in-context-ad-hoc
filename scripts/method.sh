@@ -1,14 +1,11 @@
-#!/bin/bash
-# Run the paper's proposed method.
-#
-# This script trains/runs the paper's method using code in method/.
-#
-# Usage:
-#   bash scripts/method.sh
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
 
-set -e
-
-cd /home/user
-
-# TODO: run the paper's method
-# TODO: call scripts/evaluate.sh to score
+python -m method.sandwich \
+  --train data/processed/train.jsonl \
+  --eval data/processed/eval.jsonl \
+  --base-model data/downloads/bert-base-uncased \
+  --checkpoint-dir checkpoints/sandwich \
+  --output outputs/sandwich_predictions.jsonl \
+  "$@"

@@ -1,15 +1,22 @@
 # Evaluation
 
-How success is measured. Describe only the metrics, targets, and evaluation procedure — do NOT describe the paper's method or how they achieved these results. Think of this as a general evaluation protocal for other scientists trying to solve the same problem, where they should not see this paper's solution.
+Evaluation reads prediction artifacts written by a method or baseline. It does not import or execute the paper method.
 
-## Metrics
+Required prediction format is JSON Lines with one object per instance:
 
-<!-- What metrics are used? How are they computed? What does higher/lower mean? -->
+- `id`: instance id;
+- `lemma`: target lemma;
+- `pos`: WordNet POS tag (`n`, `v`, `a`, or `r`);
+- `gold`: gold synset id;
+- `prediction`: predicted synset id;
+- `num_candidates`: size of the candidate set.
 
-## Baselines and Targets
+Metrics:
 
-<!-- What performance levels exist as reference points? Include the paper's reported numbers as targets, and any standard baselines. A scientist agent should know what "good" looks like. -->
+- `f1_all`: micro F1/accuracy over all target instances, reported as a percentage;
+- `f1_nouns`: percentage accuracy over noun instances;
+- `f1_verbs`: percentage accuracy over verb instances;
+- `coverage`: percentage of instances for which a prediction is emitted;
+- `param_count_M`: approximate trainable backbone parameter count in millions, a constraint metric for the paper's efficiency claim.
 
-## Evaluation Protocol
-
-<!-- How should evaluation be run? What data split, what conditions? Any important details about how to compare fairly (e.g., fixed seeds, specific test sets, averaging over runs). -->
+The core claim is supported when the SANDWiCH-style cluster method beats the most-frequent-sense baseline on `f1_all` while preserving full prediction coverage.

@@ -1,17 +1,13 @@
-# Problem Definition
+# Problem
 
-What problem does this paper address? Write this so that someone with no knowledge of the paper can understand what needs to be solved and how success is measured.
+The task is all-words word sense disambiguation (WSD): given a sentence, a target word in that sentence, its part of speech, and a finite inventory of candidate senses, select the sense that matches the target word's contextual meaning.
 
-Do NOT describe the paper's method or solution here — only the problem itself. Think about if a future scientist agent try to solve this problem from scratch without knowing what approach the paper took. If you leak the solution, you compromise the benchmark.
+This reproduction uses an accessible English benchmark built from WordNet example sentences because the paper's BabelNet 5.0 dump is gated/licensed and cannot be redistributed in this gym. Each instance contains:
 
-## Research Question
+- a sentence with the target word marked by `[D] ... [D]`;
+- the lemma and part of speech;
+- the gold WordNet synset;
+- all WordNet candidate synsets for that lemma and part of speech;
+- a method-agnostic semantic-neighborhood map for each candidate.
 
-<!-- What problem or challenge does this paper tackle? What gap in existing work does it address? -->
-
-## Why It Matters
-
-<!-- Why is this problem important? What would a good solution enable? Make it short -->
-
-## Success Criteria
-
-<!-- What would a successful solution look like? What properties should it have? This is about the goal, not the paper's specific approach. Make it short -->
+The problem remains non-trivial because every evaluated lemma has at least two candidate senses and the baseline must choose among the same candidate inventory.

@@ -1,0 +1,55 @@
+from __future__ import annotations
+
+import argparse
+import json
+from collections import defaultdict
+from pathlib import Path
+
+
+def read_jsonl(path: Path):
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def summarize(rows: list[dict]) -> dict[str, float]:
+    if not rows:
+        return {"f1_all": 0.0, "accuracy": 0.0, "f1_nouns": 0.0, "f1_verbs": 0.0, "coverage": 0.0}
+    total = len(rows)
+    correct = sum(1 for r in rows if r["prediction"] == r["gold"])
+    by_pos = defaultdict(list)
+    for r in rows:
+        by_pos[r["pos"]].append(r)
+    def pos_acc(pos):
+        vals = by_pos.get(pos, [])
+        return 100.0 * sum(1 for r in vals if r["prediction"] == r["gold"]) / len(vals) if vals else 0.0
+    return {
+        "f1_all": 100.0 * correct / total,
+        "accuracy": 100.0 * correct / total,
+        "f1_nouns": pos_acc("n"),
+        "f1_verbs": pos_acc("v"),
+        "coverage": 100.0 * sum(1 for r in rows if r.get("prediction")) / total,
+    }
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--sandwich", type=Path, default=Path("outputs/sandwich_predictions.jsonl"))
+    p.add_argument("--mfs", type=Path, default=Path("outputs/mfs_predictions.jsonl"))
+    p.add_argument("--out", type=Path, default=Path("scoring/scores.json"))
+    args = p.parse_args()
+    results = {}
+    mfs = summarize(read_jsonl(args.mfs))
+    if read_jsonl(args.mfs):
+        results["mfs_wordnet"] = {**mfs, "param_count_M": 0.0}
+    sw = summarize(read_jsonl(args.sandwich))
+    if read_jsonl(args.sandwich):
+        results["sandwich_wordnet"] = {**sw, "param_count_M": 330.0}
+    scores = {"experiments": {"wordnet_examples_wsd": {"results": results}}}
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(scores, indent=2) + "\n")
+    print(json.dumps(scores, indent=2))
+
+
+if __name__ == "__main__":
+    main()

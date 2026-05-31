@@ -1,30 +1,36 @@
-#!/bin/bash
-# Download all data and models needed for this environment.
-#
-# Run on a node with internet access BEFORE building the container
-# or submitting compute jobs.
-#
-# This script should be idempotent — safe to run multiple times.
-# It should skip files that already exist.
-#
-# Update the storage estimate below as you add downloads.
-#
-# Estimated total download size: TODO GB
-# Estimated disk usage after extraction: TODO GB
-#
-# During reproduction, prefer downloading to shared directories
-# (shared/datasets/, shared/models/) so other papers can reuse them.
-# You do not need to run this script during reproduction — it exists
-# for future portability. Write it to download to workspace-local
-# paths (data/, checkpoints/) instead of the shared directories
-# so a future user with just the workspace can run this script and get everything they need.
+#!/usr/bin/env bash
+# Estimated download size: ~450 MB if nothing is cached.
+# Disk usage after extraction: ~1.4 GB, dominated by bert-base-uncased.
+set -euo pipefail
+cd "$(dirname "$0")/.."
 
-set -e
+mkdir -p data/downloads/nltk_data/corpora data/downloads/bert-base-uncased
 
-cd "$(dirname "$0")"
+fetch_zip() {
+  local name="$1"
+  local url="$2"
+  local marker="data/downloads/nltk_data/corpora/${name}"
+  if [ ! -e "$marker" ]; then
+    curl -L "$url" -o "data/downloads/${name}.zip"
+    python - <<PY
+import zipfile
+zipfile.ZipFile("data/downloads/${name}.zip").extractall("data/downloads/nltk_data/corpora")
+PY
+    rm -f "data/downloads/${name}.zip"
+  fi
+}
 
-# TODO: implement downloads
-# Examples:
-#   wget -nc https://example.com/dataset.tar.gz -P data/
-#   python -c "from huggingface_hub import snapshot_download; snapshot_download('model/name', local_dir='checkpoints/')"
-#   huggingface-cli download Qwen/Qwen3-1.7B --local-dir /checkpoints/Qwen3-1.7B
+fetch_zip wordnet https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip
+fetch_zip omw-1.4 https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/omw-1.4.zip
+
+if [ ! -e data/downloads/bert-base-uncased/config.json ]; then
+  python - <<'PY'
+from huggingface_hub import snapshot_download
+snapshot_download(
+    "bert-base-uncased",
+    local_dir="data/downloads/bert-base-uncased",
+    local_dir_use_symlinks=False,
+    allow_patterns=["config.json", "tokenizer.json", "tokenizer_config.json", "vocab.txt", "model.safetensors"],
+)
+PY
+fi

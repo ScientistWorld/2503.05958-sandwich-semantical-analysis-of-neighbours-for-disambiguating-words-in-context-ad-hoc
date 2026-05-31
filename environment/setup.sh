@@ -16,4 +16,10 @@
 
 set -e
 
-# uv pip install --system <packages>
+uv pip install --system \
+  torch \
+  transformers \
+  huggingface_hub \
+  nltk \
+  tqdm \
+  safetensors

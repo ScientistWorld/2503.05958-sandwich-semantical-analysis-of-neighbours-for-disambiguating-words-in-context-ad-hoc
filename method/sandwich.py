@@ -1,0 +1,200 @@
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import random
+from pathlib import Path
+
+import torch
+from torch.utils.data import DataLoader, Dataset
+from transformers import AutoModelForSequenceClassification, AutoTokenizer, get_linear_schedule_with_warmup
+
+from data.sandwich_data import gloss
+
+
+def read_jsonl(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def set_seed(seed: int) -> None:
+    random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+
+
+class PairDataset(Dataset):
+    def __init__(self, pairs, tokenizer, max_length: int):
+        self.pairs = pairs
+        self.tokenizer = tokenizer
+        self.max_length = max_length
+
+    def __len__(self):
+        return len(self.pairs)
+
+    def __getitem__(self, idx):
+        sent, definition, label = self.pairs[idx]
+        encoded = self.tokenizer(
+            sent,
+            definition,
+            truncation=True,
+            max_length=self.max_length,
+            padding="max_length",
+            return_tensors="pt",
+        )
+        item = {k: v.squeeze(0) for k, v in encoded.items()}
+        item["labels"] = torch.tensor(label, dtype=torch.long)
+        return item
+
+
+def direct_pairs(records):
+    pairs = []
+    for rec in records:
+        for cand in rec["candidates"]:
+            pairs.append((rec["sentence"], gloss(cand), int(cand == rec["gold"])))
+    return pairs
+
+
+def cluster_pairs(records, group: str, max_nodes_per_class: int):
+    pairs = []
+    for rec in records:
+        if group == "nv" and rec["pos"] not in {"n", "v"}:
+            continue
+        if group == "nonverb" and rec["pos"] not in {"n", "a", "r"}:
+            continue
+        for cand in rec["candidates"]:
+            nodes = rec["neighborhoods"].get(cand, [cand])[:max_nodes_per_class]
+            for node in nodes:
+                pairs.append((rec["sentence"], gloss(node), int(cand == rec["gold"])))
+    return pairs
+
+
+def train_model(name: str, model_dir: Path, pairs, args, device: torch.device):
+    tokenizer = AutoTokenizer.from_pretrained(args.base_model, local_files_only=True)
+    tokenizer.add_tokens(["[D]"], special_tokens=True)
+    model = AutoModelForSequenceClassification.from_pretrained(
+        args.base_model, num_labels=2, local_files_only=True
+    )
+    model.resize_token_embeddings(len(tokenizer))
+    model.to(device)
+
+    rng = random.Random(args.seed)
+    rng.shuffle(pairs)
+    if args.max_train_pairs and len(pairs) > args.max_train_pairs:
+        pairs = pairs[: args.max_train_pairs]
+    dataset = PairDataset(pairs, tokenizer, args.max_length)
+    loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=True)
+    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
+    steps = max(1, len(loader) * args.epochs)
+    sched = get_linear_schedule_with_warmup(opt, num_warmup_steps=max(1, steps // 20), num_training_steps=steps)
+    model.train()
+    for _ in range(args.epochs):
+        for batch in loader:
+            batch = {k: v.to(device) for k, v in batch.items()}
+            out = model(**batch)
+            out.loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            opt.step()
+            sched.step()
+            opt.zero_grad(set_to_none=True)
+    model_dir.mkdir(parents=True, exist_ok=True)
+    model.save_pretrained(model_dir)
+    tokenizer.save_pretrained(model_dir)
+    return model, tokenizer
+
+
+@torch.no_grad()
+def score_pairs(model, tokenizer, device, sentence: str, definitions: list[str], max_length: int, batch_size: int):
+    model.eval()
+    scores = []
+    for i in range(0, len(definitions), batch_size):
+        defs = definitions[i : i + batch_size]
+        enc = tokenizer(
+            [sentence] * len(defs),
+            defs,
+            truncation=True,
+            max_length=max_length,
+            padding=True,
+            return_tensors="pt",
+        )
+        enc = {k: v.to(device) for k, v in enc.items()}
+        probs = torch.softmax(model(**enc).logits, dim=-1)[:, 1]
+        scores.extend(probs.detach().cpu().tolist())
+    return scores
+
+
+def confidence_weight(p: float) -> float:
+    return math.exp(2.0 * abs(p - 0.5))
+
+
+def predict(records, models, tokenizers, args, device):
+    outputs = []
+    coarse_model, nv_model, nonverb_model = models
+    coarse_tok, nv_tok, nonverb_tok = tokenizers
+    for rec in records:
+        cand_defs = [gloss(c) for c in rec["candidates"]]
+        coarse_scores = score_pairs(coarse_model, coarse_tok, device, rec["sentence"], cand_defs, args.max_length, args.eval_batch_size)
+        ranked = [c for _, c in sorted(zip(coarse_scores, rec["candidates"]), reverse=True)]
+        candidates = ranked[: min(args.top_k, len(ranked))]
+        class_scores = {}
+        for cand in candidates:
+            nodes = rec["neighborhoods"].get(cand, [cand])[: args.max_nodes_per_class]
+            defs = [gloss(n) for n in nodes]
+            nv_scores = score_pairs(nv_model, nv_tok, device, rec["sentence"], defs, args.max_length, args.eval_batch_size)
+            nonverb_scores = score_pairs(
+                nonverb_model, nonverb_tok, device, rec["sentence"], defs, args.max_length, args.eval_batch_size
+            )
+            combined = [(a + b) / 2.0 for a, b in zip(nv_scores, nonverb_scores)]
+            denom = sum(confidence_weight(p) for p in combined) or 1.0
+            class_scores[cand] = sum(p * confidence_weight(p) / denom for p in combined)
+        pred = max(class_scores.items(), key=lambda kv: kv[1])[0]
+        outputs.append(
+            {
+                "id": rec["id"],
+                "lemma": rec["lemma"],
+                "pos": rec["pos"],
+                "gold": rec["gold"],
+                "prediction": pred,
+                "correct": pred == rec["gold"],
+                "num_candidates": len(rec["candidates"]),
+            }
+        )
+    return outputs
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--train", type=Path, default=Path("data/processed/train.jsonl"))
+    p.add_argument("--eval", type=Path, default=Path("data/processed/eval.jsonl"))
+    p.add_argument("--base-model", type=Path, default=Path("data/downloads/bert-base-uncased"))
+    p.add_argument("--checkpoint-dir", type=Path, default=Path("checkpoints/sandwich"))
+    p.add_argument("--output", type=Path, default=Path("outputs/sandwich_predictions.jsonl"))
+    p.add_argument("--epochs", type=int, default=2)
+    p.add_argument("--batch-size", type=int, default=8)
+    p.add_argument("--eval-batch-size", type=int, default=32)
+    p.add_argument("--lr", type=float, default=2e-5)
+    p.add_argument("--max-length", type=int, default=192)
+    p.add_argument("--max-train-pairs", type=int, default=5000)
+    p.add_argument("--max-nodes-per-class", type=int, default=4)
+    p.add_argument("--top-k", type=int, default=30)
+    p.add_argument("--seed", type=int, default=13)
+    args = p.parse_args()
+
+    set_seed(args.seed)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    train = read_jsonl(args.train)
+    eval_records = read_jsonl(args.eval)
+    args.checkpoint_dir.mkdir(parents=True, exist_ok=True)
+
+    coarse, coarse_tok = train_model("coarse", args.checkpoint_dir / "coarse", direct_pairs(train), args, device)
+    nv, nv_tok = train_model("nv", args.checkpoint_dir / "nv", cluster_pairs(train, "nv", args.max_nodes_per_class), args, device)
+    nonverb, nonverb_tok = train_model(
+        "nonverb", args.checkpoint_dir / "nonverb", cluster_pairs(train, "nonverb", args.max_nodes_per_class), args, device
+    )
+    outputs = predict(eval_records, (coarse, nv, nonverb), (coarse_tok, nv_tok, nonverb_tok), args, device)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text("\n".join(json.dumps(x) for x in outputs) + "\n")
+
+
+if __name__ == "__main__":
+    main()

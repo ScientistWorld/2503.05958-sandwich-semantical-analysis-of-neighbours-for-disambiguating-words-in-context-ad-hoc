@@ -1,0 +1,1 @@
+"""SANDWiCH method implementation."""

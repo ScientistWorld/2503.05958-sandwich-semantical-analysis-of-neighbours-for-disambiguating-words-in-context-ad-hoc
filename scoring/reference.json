@@ -1,0 +1,34 @@
+{
+  "experiments": {
+    "wordnet_examples_wsd": {
+      "description": "English all-words WSD core claim from Table 1, adapted as the reference group for the accessible WordNet-example reproduction.",
+      "weight": 1.0,
+      "primary_metric": "f1_all",
+      "metrics": {
+        "f1_all": {"higher_is_better": true, "coefficient": 1.0},
+        "f1_nouns": {"higher_is_better": true, "coefficient": 0.25},
+        "f1_verbs": {"higher_is_better": true, "coefficient": 0.25},
+        "coverage": {"higher_is_better": true, "coefficient": 0.2},
+        "param_count_M": {"higher_is_better": false, "coefficient": -0.2}
+      },
+      "results": {
+        "mfs_wordnet": {
+          "type": "baseline",
+          "f1_all": 65.5,
+          "f1_nouns": 67.7,
+          "f1_verbs": 49.8,
+          "coverage": 100.0,
+          "param_count_M": 0.0
+        },
+        "sandwich_wordnet": {
+          "type": "proposed",
+          "f1_all": 89.0,
+          "f1_nouns": 94.0,
+          "f1_verbs": 74.6,
+          "coverage": 100.0,
+          "param_count_M": 330.0
+        }
+      }
+    }
+  }
+}
