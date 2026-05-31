@@ -7,6 +7,7 @@
 - Downloaded NLTK WordNet/OMW data and linked the cached `bert-base-uncased` model into `data/downloads/`.
 - Job `74e84464-9b4` completed the baseline and SANDWiCH prediction pipeline on the 200-instance WordNet-example benchmark. The job exited nonzero only because validation rejected an undeclared duplicate metric, which has been fixed.
 - `python validate.py --compare` now passes locally on regenerated scores.
+- CPU validation job `26274893-483` exited 0 after rerunning `scripts/evaluate.sh` and `python validate.py --compare` in the scheduler environment.
 
 ## Results
 
@@ -19,7 +20,7 @@
 
 ## Remaining
 
-- Submit a CPU validation job to confirm the fixed scoring schema in the scheduler environment.
+- Core-claim reproduction is complete and packaged.
 - Higher milestones would require adding more settings: larger WordNet split, SemCor/Raganato data if public access is prepared, or more paper baselines/backbones.
 
 ## Issues
@@ -32,6 +33,7 @@
 - Job `9b420931-c9c` reached baseline evaluation and produced an MFS `f1_all` of 12.5 on the generated split, confirming the task is non-trivial. It then failed when method training tried to call WordNet without the local NLTK data path.
 - Fixed `method/sandwich.py` and `scripts/method.sh` so the method uses `data/downloads/nltk_data` consistently.
 - Job `74e84464-9b4` completed method training and inference, then failed in `validate.py --compare` because `eval/evaluate.py` emitted an undeclared `accuracy` metric. Removed that duplicate metric so `scores.json` mirrors `reference.json`.
+- Job `26274893-483` validated the fixed scoring schema successfully. The absolute scheduler log path was not mounted in this shell, but the system reported exit code 0 and the validated `scores.json` is present in the workspace.
 
 ## Deviations from Paper
 

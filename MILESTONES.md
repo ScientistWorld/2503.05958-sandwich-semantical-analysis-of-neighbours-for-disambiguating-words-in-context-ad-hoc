@@ -28,4 +28,8 @@
 - Regenerated `scoring/scores.json` and validated it with `python validate.py --compare`.
 - Reproduced the core claim on the public WordNet substitute: SANDWiCH scored 92.5 `f1_all` versus 12.5 for MFS, with 100.0 coverage.
 
+### [2026-05-31 11:00] - core_claim
+- CPU validation job `26274893-483` exited 0 after rerunning evaluation and `validate.py --compare`.
+- Restored `scripts/run.sh` to a complete smoke reproduction job and added validation to `scripts/reproduce.sh`.
+
 ## Stop Justification

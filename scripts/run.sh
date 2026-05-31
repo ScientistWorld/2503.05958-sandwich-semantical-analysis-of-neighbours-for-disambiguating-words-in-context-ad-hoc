@@ -2,7 +2,8 @@
 set -euo pipefail
 cd /home/user
 
-# Validation-only job for artifacts produced by job 74e84464-9b4.
-# Full regeneration remains available through scripts/reproduce.sh.
+python -m data.sandwich_data --out data/processed --nltk-data data/downloads/nltk_data --max-per-pos 100
+./scripts/baseline.sh
+./scripts/method.sh --epochs 1 --batch-size 8 --max-train-pairs 2500 --max-nodes-per-class 4
 ./scripts/evaluate.sh
 python validate.py --compare

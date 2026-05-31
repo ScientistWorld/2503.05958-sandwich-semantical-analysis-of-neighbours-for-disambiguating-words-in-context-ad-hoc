@@ -7,3 +7,4 @@ python -m data.sandwich_data --out data/processed --nltk-data data/downloads/nlt
 ./scripts/baseline.sh
 ./scripts/method.sh --epochs 2 --batch-size 8 --max-train-pairs 5000
 ./scripts/evaluate.sh
+python validate.py --compare

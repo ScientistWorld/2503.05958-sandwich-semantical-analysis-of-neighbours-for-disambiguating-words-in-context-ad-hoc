@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: submit
+action: done
 gpus: 0
-test: true
+test: false
 milestone: core_claim
-notes: "Job 74e84464-9b4 produced baseline and SANDWiCH predictions supporting the core claim. This CPU job reruns evaluation and validate.py after fixing the scores.json metric schema."
+notes: "Core claim reproduced and scheduler validation job 26274893-483 exited 0. The environment contains method, baseline, evaluation, download, and reproduction scripts plus validated scores."
