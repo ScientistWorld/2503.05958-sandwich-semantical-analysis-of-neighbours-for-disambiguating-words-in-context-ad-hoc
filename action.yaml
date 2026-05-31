@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: none
-notes: "Continuation audit found no scores/logs. Resubmit GPU smoke job to build WordNet split, run MFS, train SANDWiCH retriever and POS-separated cluster encoders for one epoch, evaluate, and validate scores."
+notes: "Fixed failed job 2fc085a0-ce6: WordNet adjective satellites are now bucketed with adjectives so generated records have candidates. Resubmit GPU smoke job to run baseline, train SANDWiCH for one epoch, evaluate, and validate."
