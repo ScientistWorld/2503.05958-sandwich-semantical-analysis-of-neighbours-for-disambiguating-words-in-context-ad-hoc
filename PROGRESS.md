@@ -59,12 +59,17 @@
   - Diagnostic paired MFS baseline: `f1_all` 50.0 with full coverage.
   - `wordnet_random_split_wsd`: `sandwich_wordnet` reached `f1_all` 66.389, `f1_nouns` 69.880, `f1_verbs` 60.227, `coverage` 100.0, `param_count_M` 328.454.
   - Diagnostic random MFS baseline: `f1_all` 8.611 with full coverage.
-- The additional random split is retained in `scores.json` as useful extra evidence, but the final self-reported milestone is kept at `core_claim` because the successful runs are on a WordNet substitute with a BERT backbone rather than the paper's main BabelNet/SemCor/Raganato DeBERTa configuration.
+- Job `c107c453-9be`:
+  - `wordnet_examples_wsd` / paired split: `sandwich_wordnet` reached `f1_all` 75.395, `f1_nouns` 79.444, `f1_verbs` 72.778, `coverage` 100.0, `param_count_M` 328.454.
+  - Diagnostic paired MFS baseline: `f1_all` 50.0 with full coverage.
+  - `wordnet_random_split_wsd`: `sandwich_wordnet` reached `f1_all` 69.722, `f1_nouns` 65.060, `f1_verbs` 64.773, `coverage` 100.0, `param_count_M` 328.454.
+  - Diagnostic random MFS baseline: `f1_all` 8.611 with full coverage.
+  - `wordnet_pos_separation_ablation`: full SANDWiCH reached `f1_all` 75.395, while the no-POS variant reached `f1_all` 76.327, both with full coverage.
+- The final self-reported milestone is `core_claim_plus`: the core WSD benefit is reproduced on two public settings, but `secondary_claims` is not claimed because the POS-separation ablation did not reproduce the paper's reported direction on the WordNet substitute.
 
 ## Remaining
 
-- The next submitted job reruns the paired and random WordNet settings and adds `wordnet_pos_separation_ablation`.
-- Higher milestones after that would require SemCor/Raganato data if public access is prepared, additional paper baselines/backbones, multilingual experiments, or more complete ablations over neighborhood size and separability.
+- Higher milestones would require SemCor/Raganato data if public access is prepared, additional paper baselines/backbones, multilingual experiments, or ablations that reproduce the paper's secondary-claim direction over neighborhood size and separability.
 
 ## Issues
 
@@ -89,6 +94,8 @@
 - Job `82b98b9d-1f1` also predicted the first WordNet candidate for all 1394 evaluation rows. Since the same SANDWiCH pipeline previously learned with BERT-family weights, the next run uses `bert-base-uncased` to isolate a DeBERTa-v3 training/tokenization failure from the method itself.
 - Job `ec8f6f1b-aa7` fixed the collapse: only 443 of 1394 predictions matched the first candidate, and SANDWiCH produced 1037 correct predictions versus 697 for MFS.
 - Job `36853bca-e24` completed the added random split without runtime errors and produced a second positive result, raising the milestone to `core_claim_plus`.
+- Job `c107c453-9be` completed all method and baseline runs but exited with code 1 because the ablation scorer emitted POS-specific F1 metrics that were not declared in `reference.json`. Added those metrics to the ablation experiment schema and reran validation.
+- The POS-separation ablation result is negative on this public substitute: removing POS-separated class encoders was slightly better than the full configuration. This result is retained in `scores.json` and prevents claiming `secondary_claims`.
 
 ## Deviations from Paper
 
