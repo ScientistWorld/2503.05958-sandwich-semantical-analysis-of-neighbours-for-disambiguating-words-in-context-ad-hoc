@@ -49,6 +49,11 @@ def main():
         help="Name of the scoring/reference experiment to populate.",
     )
     p.add_argument(
+        "--method-name",
+        default="sandwich_wordnet",
+        help="Name to use for the proposed-method artifact in scores.json.",
+    )
+    p.add_argument(
         "--include-mfs",
         action="store_true",
         help="Include the substitute-benchmark MFS diagnostic in the output file.",
@@ -61,7 +66,7 @@ def main():
     sw = summarize(read_jsonl(args.sandwich))
     if read_jsonl(args.sandwich):
         metadata = read_metadata(args.metadata)
-        results["sandwich_wordnet"] = {**sw, "param_count_M": metadata.get("param_count_M", 110.0)}
+        results[args.method_name] = {**sw, "param_count_M": metadata.get("param_count_M", 110.0)}
     scores = {"experiments": {args.experiment_name: {"results": results}}}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(scores, indent=2) + "\n")

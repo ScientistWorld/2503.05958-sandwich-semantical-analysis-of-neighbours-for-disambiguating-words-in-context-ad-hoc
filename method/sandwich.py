@@ -66,6 +66,8 @@ def cluster_pairs(records, group: str, max_nodes_per_class: int):
             continue
         if group == "nonverb" and rec["pos"] not in {"n", "a", "r"}:
             continue
+        if group not in {"nv", "nonverb", "all"}:
+            raise ValueError(f"unknown cluster-pair group: {group}")
         for cand in rec["candidates"]:
             nodes = rec["neighborhoods"].get(cand, [cand])[:max_nodes_per_class]
             for node in nodes:
@@ -215,6 +217,12 @@ def main():
         default=2.0,
         help="Maximum number of negative pairs to keep per positive pair during cross-encoder training.",
     )
+    p.add_argument(
+        "--pos-separation",
+        choices=["paper", "no_pos"],
+        default="paper",
+        help="Use the paper's POS-separated class encoders or train both class encoders on all POS for ablation.",
+    )
     p.add_argument("--seed", type=int, default=13)
     args = p.parse_args()
     retrieval_model = args.retrieval_model or args.base_model
@@ -228,10 +236,15 @@ def main():
     args.checkpoint_dir.mkdir(parents=True, exist_ok=True)
 
     coarse, coarse_tok = train_model("coarse", args.checkpoint_dir / "coarse", direct_pairs(train), args, device, retrieval_model)
-    nv, nv_tok = train_model("nv", args.checkpoint_dir / "nv", cluster_pairs(train, "nv", args.max_nodes_per_class), args, device, class_model)
-    nonverb, nonverb_tok = train_model(
-        "nonverb", args.checkpoint_dir / "nonverb", cluster_pairs(train, "nonverb", args.max_nodes_per_class), args, device, class_model
-    )
+    if args.pos_separation == "paper":
+        nv, nv_tok = train_model("nv", args.checkpoint_dir / "nv", cluster_pairs(train, "nv", args.max_nodes_per_class), args, device, class_model)
+        nonverb, nonverb_tok = train_model(
+            "nonverb", args.checkpoint_dir / "nonverb", cluster_pairs(train, "nonverb", args.max_nodes_per_class), args, device, class_model
+        )
+    else:
+        all_pairs = cluster_pairs(train, "all", args.max_nodes_per_class)
+        nv, nv_tok = train_model("all_a", args.checkpoint_dir / "all_a", all_pairs, args, device, class_model)
+        nonverb, nonverb_tok = train_model("all_b", args.checkpoint_dir / "all_b", all_pairs, args, device, class_model)
     outputs = predict(eval_records, (coarse, nv, nonverb), (coarse_tok, nv_tok, nonverb_tok), args, device)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text("\n".join(json.dumps(x) for x in outputs) + "\n")
@@ -241,6 +254,7 @@ def main():
         "class_model": str(class_model),
         "negative_ratio": args.negative_ratio,
         "epochs": args.epochs,
+        "pos_separation": args.pos_separation,
     }
     (args.output.parent / "method_metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
 

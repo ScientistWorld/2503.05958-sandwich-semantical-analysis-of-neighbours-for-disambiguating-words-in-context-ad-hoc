@@ -25,6 +25,7 @@
 - Job `ec8f6f1b-aa7` reached `core_claim`: the BERT-backbone SANDWiCH implementation beat the diagnostic MFS baseline by 24.39 F1 points with full coverage on the public WordNet-example benchmark.
 - Continuation audit confirmed the implementation is not a surrogate: the code includes coarse retrieval, separable sense neighborhoods, POS-separated class encoders, and confidence-weighted SANDWiCH aggregation.
 - Added `wordnet_random_split_wsd` as a second public WordNet setting and generalized `eval.evaluate` so the same artifact-based evaluator can populate either experiment name.
+- Continuation audit found that `core_claim_plus` should be supported by a paper-secondary axis, not only an extra split. Added a POS-separation ablation experiment adapted from Table 3 and prepared a scheduler job to run it.
 
 ## Results
 
@@ -62,7 +63,8 @@
 
 ## Remaining
 
-- Higher milestones would require SemCor/Raganato data if public access is prepared, additional paper baselines/backbones, multilingual experiments, or ablations over neighborhood size.
+- The next submitted job reruns the paired and random WordNet settings and adds `wordnet_pos_separation_ablation`.
+- Higher milestones after that would require SemCor/Raganato data if public access is prepared, additional paper baselines/backbones, multilingual experiments, or more complete ablations over neighborhood size and separability.
 
 ## Issues
 

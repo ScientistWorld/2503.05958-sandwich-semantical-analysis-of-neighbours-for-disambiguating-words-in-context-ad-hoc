@@ -2,7 +2,7 @@
   "experiments": {
     "wordnet_examples_wsd": {
       "description": "English all-words WSD core claim from Table 1, adapted as the reference group for the accessible WordNet-example reproduction.",
-      "weight": 0.7,
+      "weight": 0.55,
       "primary_metric": "f1_all",
       "metrics": {
         "f1_all": {"higher_is_better": true, "coefficient": 1.0},
@@ -32,7 +32,7 @@
     },
     "wordnet_random_split_wsd": {
       "description": "Additional public WordNet robustness split, using the same Table 1 paper reference metrics for the adapted WSD task.",
-      "weight": 0.3,
+      "weight": 0.2,
       "primary_metric": "f1_all",
       "metrics": {
         "f1_all": {"higher_is_better": true, "coefficient": 1.0},
@@ -55,6 +55,30 @@
           "f1_all": 89.0,
           "f1_nouns": 94.0,
           "f1_verbs": 74.6,
+          "coverage": 100.0,
+          "param_count_M": 110.0
+        }
+      }
+    },
+    "wordnet_pos_separation_ablation": {
+      "description": "Ablation adapted from Table 3: full SANDWiCH compared with a variant that removes POS-separated class encoders.",
+      "weight": 0.25,
+      "primary_metric": "f1_all",
+      "metrics": {
+        "f1_all": {"higher_is_better": true, "coefficient": 1.0},
+        "coverage": {"higher_is_better": true, "coefficient": 0.2},
+        "param_count_M": {"higher_is_better": false, "coefficient": -0.2}
+      },
+      "results": {
+        "sandwich_no_pos_wordnet": {
+          "type": "proposed",
+          "f1_all": 55.1,
+          "coverage": 100.0,
+          "param_count_M": 110.0
+        },
+        "sandwich_wordnet": {
+          "type": "proposed",
+          "f1_all": 89.0,
           "coverage": 100.0,
           "param_count_M": 110.0
         }

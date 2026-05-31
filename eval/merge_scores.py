@@ -18,7 +18,12 @@ def main() -> None:
     merged = {"experiments": {}}
     for path in args.inputs:
         data = load(path)
-        merged["experiments"].update(data.get("experiments", {}))
+        for name, experiment in data.get("experiments", {}).items():
+            if name not in merged["experiments"]:
+                merged["experiments"][name] = experiment
+                continue
+            merged_results = merged["experiments"][name].setdefault("results", {})
+            merged_results.update(experiment.get("results", {}))
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(merged, indent=2) + "\n")
