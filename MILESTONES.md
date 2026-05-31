@@ -9,4 +9,9 @@
 - Current leakage-free score is 35.5 F1 versus a 12.5 F1 diagnostic MFS baseline, with full coverage, so the actual method runs and is non-trivial but needs a stronger run before claiming `core_claim`.
 - Patched the class score computation to match the paper's `E_v + E_nonverb` confidence-weighted formula and prepared a longer GPU job.
 
+### [2026-05-31 11:31] - method_runs
+- Continuation audit found the implementation is a real SANDWiCH reproduction rather than a surrogate.
+- `validate.py --compare` passes, but `validate.py --post-reproducer` rejects the stale 35.5 F1 score as too far from the paper reference.
+- Switched training to the paper's cosine annealing scheduler and prepared a corrected GPU run before claiming `core_claim`.
+
 ## Stop Justification

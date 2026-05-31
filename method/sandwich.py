@@ -8,7 +8,7 @@ from pathlib import Path
 
 import torch
 from torch.utils.data import DataLoader, Dataset
-from transformers import AutoModelForSequenceClassification, AutoTokenizer, get_linear_schedule_with_warmup
+from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from data.sandwich_data import ensure_nltk, gloss
 
@@ -86,7 +86,7 @@ def train_model(name: str, model_dir: Path, pairs, args, device: torch.device, b
     loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=True)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     steps = max(1, len(loader) * args.epochs)
-    sched = get_linear_schedule_with_warmup(opt, num_warmup_steps=max(1, steps // 20), num_training_steps=steps)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps)
     model.train()
     for _ in range(args.epochs):
         for batch in loader:

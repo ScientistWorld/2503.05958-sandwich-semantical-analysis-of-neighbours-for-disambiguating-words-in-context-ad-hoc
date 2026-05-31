@@ -13,6 +13,7 @@
 - Verifier attempt 1 rejected the diagnostic MFS score in `scores.json` because the WordNet-substitute MFS value is not paper-comparable to the SemCor/Raganato MFS reference. The main `scores.json` now reports only the paper-comparable proposed-method score; the substitute MFS diagnostic is retained in `scoring/baseline_scores.json`.
 - Leakage-free DeBERTa job `2a74d342-b8b` completed end-to-end, proving `method_runs` after the leakage fix.
 - Patched the SANDWiCH class-scoring equation to use the paper's unaveraged `E_v + E_nonverb` score and its corresponding confidence weights.
+- Continuation audit restored `method_runs`: the method implementation contains the paper's computational steps and `scripts/evaluate.sh` reads prediction artifacts without importing `method/`.
 
 ## Results
 
@@ -48,6 +49,7 @@
 - Local login-node smoke tests are unreliable after package installation exposed corrupted/null-byte files in the system Python environment. The next validation will run inside the scheduler-managed container overlay.
 - Updated the scorer's reproduced parameter count to 110M for the DeBERTa-v3-xsmall retrieval plus two DeBERTa-v3-small class encoders used by the current scripts.
 - Job `2a74d342-b8b` used a short one-epoch configuration and produced only 35.5 F1. The next job increases training to five epochs and six neighborhood nodes per class while preserving the paper's pipeline.
+- `python validate.py --post-reproducer` currently rejects the stale 35.5 F1 score as too far from the paper's 89.0 F1. The corrected-score/cosine-scheduler job is being submitted to regenerate `scores.json` before claiming `core_claim`.
 
 ## Deviations from Paper
 
