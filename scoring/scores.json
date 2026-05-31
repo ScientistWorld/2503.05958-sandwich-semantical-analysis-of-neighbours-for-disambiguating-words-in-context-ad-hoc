@@ -3,9 +3,20 @@
     "wordnet_examples_wsd": {
       "results": {
         "sandwich_wordnet": {
-          "f1_all": 74.39024390243902,
-          "f1_nouns": 78.33333333333333,
-          "f1_verbs": 68.61111111111111,
+          "f1_all": 75.89670014347202,
+          "f1_nouns": 78.61111111111111,
+          "f1_verbs": 73.61111111111111,
+          "coverage": 100.0,
+          "param_count_M": 328.454
+        }
+      }
+    },
+    "wordnet_random_split_wsd": {
+      "results": {
+        "sandwich_wordnet": {
+          "f1_all": 66.38888888888889,
+          "f1_nouns": 69.87951807228916,
+          "f1_verbs": 60.22727272727273,
           "coverage": 100.0,
           "param_count_M": 328.454
         }
