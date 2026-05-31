@@ -26,6 +26,8 @@
 - Continuation audit confirmed the implementation is not a surrogate: the code includes coarse retrieval, separable sense neighborhoods, POS-separated class encoders, and confidence-weighted SANDWiCH aggregation.
 - Added `wordnet_random_split_wsd` as a second public WordNet setting and generalized `eval.evaluate` so the same artifact-based evaluator can populate either experiment name.
 - Continuation audit found that `core_claim_plus` should be supported by a paper-secondary axis, not only an extra split. Added a POS-separation ablation experiment adapted from Table 3 and prepared a scheduler job to run it.
+- Final audit on 2026-05-31 rechecked public paper/code listings; search results exposed arXiv, ACL/NAACL, CatalyzeX, and review pages, but no official implementation repository suitable to clone into `method/`.
+- `python validate.py --compare` and `python validate.py --post-reproducer` pass with artifact-based scoring and clean eval/data/method separation.
 
 ## Results
 
@@ -80,6 +82,7 @@
 
 - BabelNet 5.0 is gated/licensed and cannot be redistributed in this gym.
 - The paper does not appear to have an official code release in the searched public results.
+- Public web search was rechecked at wrap-up; no official SANDWiCH repository was found.
 - The previous `action.yaml` requested a job, but this continuation has no logs or scores available, so the run either did not execute or did not leave artifacts.
 - Job `2fc085a0-ce6` failed in `baseline/mfs.py` because generated adjective records could have empty candidates. Root cause: WordNet adjective satellites use POS `s`, while the generator filtered only exact `a`.
 - Fixed the generator to bucket adjective satellites with adjectives and added a defensive baseline fallback for malformed records.
