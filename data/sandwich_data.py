@@ -79,6 +79,24 @@ def gloss(synset_name: str, include_examples: bool = False) -> str:
     return " ".join(parts)
 
 
+def gloss_with_examples(synset_name: str, examples: list[str]) -> str:
+    text = gloss(synset_name, include_examples=False)
+    if examples:
+        text = f"{text} Examples: {' '.join(examples[:4])}"
+    return text
+
+
+def attach_descriptions(records: list[dict], example_bank: dict[str, list[str]]) -> None:
+    for rec in records:
+        names = set(rec["candidates"])
+        for nodes in rec["neighborhoods"].values():
+            names.update(nodes)
+        rec["descriptions"] = {
+            name: gloss_with_examples(name, example_bank.get(name, []))
+            for name in sorted(names)
+        }
+
+
 def build_neighborhoods(lemma: str, pos: str, max_neighbors: int = 8) -> dict[str, list[str]]:
     candidates = candidate_synsets(lemma, pos)
     raw = {}
@@ -158,6 +176,7 @@ def make_paired_splits(seed: int, max_per_pos: int, min_senses: int = 2):
     rng = random.Random(seed)
     train_records = []
     eval_records = []
+    example_bank = defaultdict(list)
     for pos in POS:
         by_lemma = defaultdict(list)
         for syn in wn.all_synsets(pos=pos):
@@ -183,7 +202,9 @@ def make_paired_splits(seed: int, max_per_pos: int, min_senses: int = 2):
             for syn in usable[:2]:
                 examples = [normalize(x) for x in syn.examples()]
                 rng.shuffle(examples)
-                for sentence in examples[:-1]:
+                train_examples = examples[:-1]
+                example_bank[syn.name()].extend(train_examples)
+                for sentence in train_examples:
                     train_records.append(
                         {
                             "id": f"train.{lemma}.{pos}.{len(train_records)}",
@@ -212,6 +233,8 @@ def make_paired_splits(seed: int, max_per_pos: int, min_senses: int = 2):
 
     rng.shuffle(train_records)
     rng.shuffle(eval_records)
+    attach_descriptions(train_records, example_bank)
+    attach_descriptions(eval_records, example_bank)
     return train_records, eval_records
 
 

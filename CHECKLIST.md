@@ -49,4 +49,5 @@ Check off items as you complete them. Order doesn't matter — work however make
 - [x] Run leakage-free DeBERTa SANDWiCH job
 - [x] Run corrected paper-formula SANDWiCH job
 - [x] Run paired-split supervised-inventory SANDWiCH job
-- [ ] Run balanced-pair SANDWiCH job
+- [x] Run balanced-pair SANDWiCH job
+- [ ] Run split-safe sense-description SANDWiCH job

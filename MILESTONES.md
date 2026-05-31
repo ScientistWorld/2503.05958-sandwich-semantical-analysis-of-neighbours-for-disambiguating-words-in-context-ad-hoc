@@ -24,4 +24,9 @@
 - The paired split raised the diagnostic MFS baseline to 50.0 F1 while SANDWiCH scored 30.918 F1, so `core_claim` is not reached.
 - Added balanced negative sampling to the SANDWiCH cross-encoder training pools and prepared another GPU job.
 
+### [2026-05-31 12:13] - method_runs
+- Job `bd83e144-8af` completed balanced-pair training but still scored 30.918 F1 versus the 50.0 diagnostic MFS baseline.
+- Artifact analysis showed all SANDWiCH predictions equal the first WordNet candidate, so the class scores were not discriminative enough.
+- Added split-safe sense descriptions with training-only examples and prepared another GPU job.
+
 ## Stop Justification

@@ -18,6 +18,8 @@
 - Added a paired WordNet-example split that trains and evaluates on disjoint contexts from the same selected senses, matching the supervised WSD inventory setup more closely while still excluding examples from candidate glosses.
 - Job `90157168-231` completed the paired-split run. The split is valid, but SANDWiCH underperformed the diagnostic MFS baseline, so it does not support the core claim yet.
 - Added positive-preserving negative sampling for the cross-encoder pair training pools to avoid the direct and neighborhood classifiers being dominated by negative candidate pairs.
+- Job `bd83e144-8af` completed balanced-pair training but produced the same score as the prior paired run. Artifact inspection showed every prediction matched the first WordNet candidate, indicating the class scores were not discriminating.
+- Added split-safe sense descriptions that augment definitions with training-only WordNet examples for each sense and updated SANDWiCH training/inference to use these descriptions.
 
 ## Results
 
@@ -37,10 +39,13 @@
 - Paired-split job `90157168-231`:
   - `sandwich_wordnet`: `f1_all` 30.918, `f1_nouns` 23.056, `f1_verbs` 24.167, `coverage` 100.0, `param_count_M` 110.0.
   - Diagnostic MFS baseline on the same paired split: `f1_all` 50.0, `f1_nouns` 50.0, `f1_verbs` 50.0, `coverage` 100.0.
+- Balanced-pair job `bd83e144-8af`:
+  - `sandwich_wordnet`: `f1_all` 30.918, `f1_nouns` 23.056, `f1_verbs` 24.167, `coverage` 100.0, `param_count_M` 110.0.
+  - Diagnostic MFS baseline on the same paired split: `f1_all` 50.0, `f1_nouns` 50.0, `f1_verbs` 50.0, `coverage` 100.0.
 
 ## Remaining
 
-- Run the balanced-pair DeBERTa-v3 job. If SANDWiCH beats the non-trivial MFS diagnostic with full coverage and improves enough for post-reproducer validation, update to `core_claim`.
+- Run the split-safe sense-description DeBERTa-v3 job. If SANDWiCH beats the non-trivial MFS diagnostic with full coverage and improves enough for post-reproducer validation, update to `core_claim`.
 - Higher milestones would require adding more settings: larger WordNet split, SemCor/Raganato data if public access is prepared, or more paper baselines/backbones.
 
 ## Issues
@@ -62,6 +67,7 @@
 - Job `c3b4faed-4c0` regenerated `scores.json` with the corrected class-scoring formula, but the 36.389 F1 result remains too far below the paper's 89.0 F1 for `validate.py --post-reproducer`.
 - The new paired split uses all but one available WordNet example per selected sense for supervised training and reserves one different example per sense for evaluation, reducing the artificial train/eval sense mismatch of the earlier random split without leaking evaluation sentences into candidate definitions.
 - Job `90157168-231` showed that the paired split alone is not sufficient: MFS reached 50.0 F1 and SANDWiCH reached only 30.918 F1. The next run fixes the training-pair imbalance by retaining all positives and sampling a bounded number of negatives per positive.
+- Job `bd83e144-8af` retained balanced positives/negatives (`coarse` 2654/2654, `nv` 4159/4159, `nonverb` 4657/4657) but still predicted the first WordNet candidate for all 1394 evaluation rows. The next run enriches candidate and neighborhood-node text with training-only examples while keeping held-out evaluation sentences excluded.
 
 ## Deviations from Paper
 

@@ -17,6 +17,10 @@ def read_jsonl(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
+def sense_text(rec: dict, synset_name: str) -> str:
+    return rec.get("descriptions", {}).get(synset_name) or gloss(synset_name)
+
+
 def set_seed(seed: int) -> None:
     random.seed(seed)
     torch.manual_seed(seed)
@@ -51,7 +55,7 @@ def direct_pairs(records):
     pairs = []
     for rec in records:
         for cand in rec["candidates"]:
-            pairs.append((rec["sentence"], gloss(cand), int(cand == rec["gold"])))
+            pairs.append((rec["sentence"], sense_text(rec, cand), int(cand == rec["gold"])))
     return pairs
 
 
@@ -65,7 +69,7 @@ def cluster_pairs(records, group: str, max_nodes_per_class: int):
         for cand in rec["candidates"]:
             nodes = rec["neighborhoods"].get(cand, [cand])[:max_nodes_per_class]
             for node in nodes:
-                pairs.append((rec["sentence"], gloss(node), int(cand == rec["gold"])))
+                pairs.append((rec["sentence"], sense_text(rec, node), int(cand == rec["gold"])))
     return pairs
 
 
@@ -152,14 +156,14 @@ def predict(records, models, tokenizers, args, device):
     coarse_model, nv_model, nonverb_model = models
     coarse_tok, nv_tok, nonverb_tok = tokenizers
     for rec in records:
-        cand_defs = [gloss(c) for c in rec["candidates"]]
+        cand_defs = [sense_text(rec, c) for c in rec["candidates"]]
         coarse_scores = score_pairs(coarse_model, coarse_tok, device, rec["sentence"], cand_defs, args.max_length, args.eval_batch_size)
         ranked = [c for _, c in sorted(zip(coarse_scores, rec["candidates"]), reverse=True)]
         candidates = ranked[: min(args.top_k, len(ranked))]
         class_scores = {}
         for cand in candidates:
             nodes = rec["neighborhoods"].get(cand, [cand])[: args.max_nodes_per_class]
-            defs = [gloss(n) for n in nodes]
+            defs = [sense_text(rec, n) for n in nodes]
             nv_scores = score_pairs(nv_model, nv_tok, device, rec["sentence"], defs, args.max_length, args.eval_batch_size)
             nonverb_scores = score_pairs(
                 nonverb_model, nonverb_tok, device, rec["sentence"], defs, args.max_length, args.eval_batch_size
