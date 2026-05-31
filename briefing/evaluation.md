@@ -21,6 +21,6 @@ Metrics:
 - `balanced_pos_accuracy`: mean accuracy over the nonempty POS slices;
 - `high_ambiguity_accuracy`: accuracy on instances with at least five candidate senses;
 - `coverage`: percentage of instances for which a prediction is emitted;
-- `param_count_M`: approximate trainable backbone parameter count in millions, a constraint metric for the paper's efficiency claim.
+- `param_count_M`: approximate trainable model parameter count in millions, used as a resource-use constraint metric.
 
 A submission supports the core benchmark objective when it improves `f1_all` over the diagnostic baseline while preserving full prediction coverage and reporting model size.

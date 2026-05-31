@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Final verification passed: SANDWiCH core pipeline is implemented, artifact-based evaluation validates, and core_claim_plus remains justified on two public WordNet substitute settings."
+notes: "Final verification passed after documentation cleanup and artifact-only validation; core_claim_plus remains justified on two public WordNet substitute settings."

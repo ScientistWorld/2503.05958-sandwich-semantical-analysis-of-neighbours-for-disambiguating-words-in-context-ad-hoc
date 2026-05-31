@@ -2,7 +2,7 @@
 
 Optimize `wordnet_examples_wsd` first, then `wordnet_random_split_wsd` as an
 additional robustness setting. `wordnet_component_ablation` checks whether
-the complete submitted system improves over a reduced variant on the same
+a complete submitted system improves over a reduced variant on the same
 public substitute. The authoritative reproduced score is `scoring/scores.json`;
 `scoring/baseline_scores.json` is a diagnostic for the public WordNet substitute
 and should not be compared directly to the paper's SemCor/Raganato baseline
@@ -28,4 +28,4 @@ Constraint metrics:
 
 Ablation target:
 
-- `wordnet_component_ablation`: the complete submitted system should outperform the reduced variant without losing coverage.
+- `wordnet_component_ablation`: the complete submitted system should outperform its reduced variant without losing coverage.

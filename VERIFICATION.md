@@ -2,21 +2,20 @@
 
 ## Initial Assessment
 
-The workspace started at `core_claim_plus`, with working SANDWiCH reproduction artifacts for the paired WordNet-example split, a random split, and a reduced-system ablation. The claimed milestone is justified: the paper's computational approach runs end-to-end, improves over the diagnostic MFS baseline on two public WordNet WSD settings, and preserves full coverage. The secondary ablation direction is documented as not reproduced, so the workspace correctly stops below `secondary_claims`.
+The workspace started at `core_claim_plus`, with working reproduction artifacts for the paired WordNet-example split, a random split, and a reduced-system ablation. The claimed milestone remains justified: the paper's computational approach runs end-to-end, improves over the diagnostic MFS baseline on two public WordNet WSD settings, and preserves full coverage. The secondary ablation direction is documented as not reproduced, so the workspace correctly stops below `secondary_claims`.
 
 ## Issues Found
 
-- Minor: method-agnostic documentation leaked implementation details in `briefing/evaluation.md`, `scoring/EXPERIMENTS.md`, `scoring/TARGETS.md`, and `scoring/DIRECTION.md`.
-- Minor: the ablation experiment key exposed a specific implementation detail, which made the from-scratch-facing scoring docs less neutral.
-- Minor: `scripts/evaluate.sh` only rebuilt the primary experiment score, even though `scores.json` and `TARGETS.md` cover three experiments.
+- Minor: `scoring/EXPERIMENTS.md`, `scoring/CONSTRAINTS.md`, `scoring/TARGETS.md`, and `briefing/evaluation.md` had wording tied more closely than necessary to the current implementation or current reproduced run.
+- Minor: tracked `jobs/` and `trajectory/` execution traces were present even though they are not reusable gym deliverables.
+- Minor/infrastructure: `README.md`, `manifest.json`, and `protocol.md` are currently bind-mounted to `devtmpfs[/null]` in this runtime and cannot be removed or restored from inside the container. `README.md` and `manifest.json` are regular tracked files in git HEAD, and `protocol.md` is ignored, so a fresh clone is not affected.
 
 ## Fixes Applied
 
-- Reworded the problem, evaluation, experiment, target, and direction documents so from-scratch scientists see the WSD task, metrics, constraints, and allowed research space without implementation details.
-- Renamed the ablation scoring group to `wordnet_component_ablation` across `reference.json`, all score files, evaluation scripts, train/test evaluators, and progress notes.
-- Updated `scripts/evaluate.sh` to evaluate all available prediction artifacts and merge them into `scoring/scores.json`.
-- Re-ran `bash scripts/evaluate.sh`, `python validate.py --compare`, and `python validate.py --post-reproducer`; all checks passed.
+- Reworded the method-agnostic and high-level scoring documents so from-scratch scientists see the WSD task, metrics, constraints, and allowed research space without current-method wording.
+- Removed tracked execution traces from `jobs/` and `trajectory/`; the directories remain ignored for future generated logs.
 - Verified download URLs for NLTK WordNet/OMW and the HuggingFace model configs with `curl -I -L`; all resolved to 2xx after redirects.
+- Re-ran `bash scripts/evaluate.sh`, `python validate.py --compare`, and `python validate.py --post-reproducer`; all checks passed.
 
 ## Final Judgment
 
@@ -24,5 +23,5 @@ The workspace is ready to serve as a research gym. Improve-mode agents can compa
 
 - Milestone: core_claim_plus
 - Ready for gym use: yes
-- Confidence: high
+- Confidence: medium
 - Key limitation: public WordNet substitute rather than the original gated benchmark resources
