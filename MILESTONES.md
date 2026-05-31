@@ -40,3 +40,4 @@
 - The reproduced run uses the actual SANDWiCH computation: coarse retrieval, sense-neighborhood scoring, POS-separated class encoders, and confidence-weighted class aggregation.
 
 ## Stop Justification
+- Completed at milestone `core_claim`.
