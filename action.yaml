@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Packaged downloads: Hugging Face model fetches now use executable huggingface-cli commands; paths and public URLs were lightly validated."
+notes: "Reached core_claim_plus: SANDWiCH runs on two public WordNet WSD settings, artifact-based evaluation passes, and all declared scoring metrics are populated."
