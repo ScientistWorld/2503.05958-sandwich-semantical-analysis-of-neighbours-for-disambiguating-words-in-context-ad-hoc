@@ -24,37 +24,20 @@ fetch_zip wordnet https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/pack
 fetch_zip omw-1.4 https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/omw-1.4.zip
 
 if [ ! -e data/downloads/bert-base-uncased/config.json ]; then
-  python - <<'PY'
-from huggingface_hub import snapshot_download
-snapshot_download(
-    "bert-base-uncased",
-    local_dir="data/downloads/bert-base-uncased",
-    local_dir_use_symlinks=False,
-    allow_patterns=["config.json", "tokenizer.json", "tokenizer_config.json", "vocab.txt", "model.safetensors"],
-)
-PY
+  huggingface-cli download bert-base-uncased \
+    --local-dir data/downloads/bert-base-uncased \
+    --local-dir-use-symlinks False \
+    --include config.json tokenizer.json tokenizer_config.json vocab.txt model.safetensors
 fi
 
 fetch_hf_model() {
   local repo="$1"
   local out="$2"
   if [ ! -e "$out/config.json" ]; then
-    python - <<PY
-from huggingface_hub import snapshot_download
-snapshot_download(
-    "$repo",
-    local_dir="$out",
-    local_dir_use_symlinks=False,
-    allow_patterns=[
-        "config.json",
-        "tokenizer.json",
-        "tokenizer_config.json",
-        "spm.model",
-        "model.safetensors",
-        "pytorch_model.bin",
-    ],
-)
-PY
+    huggingface-cli download "$repo" \
+      --local-dir "$out" \
+      --local-dir-use-symlinks False \
+      --include config.json tokenizer.json tokenizer_config.json spm.model model.safetensors pytorch_model.bin
   fi
 }
 
