@@ -123,8 +123,9 @@ def score_pairs(model, tokenizer, device, sentence: str, definitions: list[str],
     return scores
 
 
-def confidence_weight(p: float) -> float:
-    return math.exp(2.0 * abs(p - 0.5))
+def confidence_weight(score_sum: float) -> float:
+    """Paper's delta numerator: exp(2 * |E_v(d) + E_nonverb(d) - 1|)."""
+    return math.exp(2.0 * abs(score_sum - 1.0))
 
 
 def predict(records, models, tokenizers, args, device):
@@ -144,9 +145,10 @@ def predict(records, models, tokenizers, args, device):
             nonverb_scores = score_pairs(
                 nonverb_model, nonverb_tok, device, rec["sentence"], defs, args.max_length, args.eval_batch_size
             )
-            combined = [(a + b) / 2.0 for a, b in zip(nv_scores, nonverb_scores)]
-            denom = sum(confidence_weight(p) for p in combined) or 1.0
-            class_scores[cand] = sum(p * confidence_weight(p) / denom for p in combined)
+            combined = [a + b for a, b in zip(nv_scores, nonverb_scores)]
+            weights = [confidence_weight(score_sum) for score_sum in combined]
+            denom = sum(weights) or 1.0
+            class_scores[cand] = sum(score_sum * weight / denom for score_sum, weight in zip(combined, weights))
         pred = max(class_scores.items(), key=lambda kv: kv[1])[0]
         outputs.append(
             {

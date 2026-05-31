@@ -3,6 +3,6 @@
 # only after your turn ends. Sleeping blocks the entire pipeline.
 action: submit
 gpus: 1
-test: true
+test: false
 milestone: method_runs
-notes: "Run leakage-free SANDWiCH with DeBERTa-v3-xsmall retrieval and DeBERTa-v3-small class encoders; stale outputs are cleared before evaluation."
+notes: "Run corrected SANDWiCH class scoring with DeBERTa-v3-xsmall retrieval and DeBERTa-v3-small POS-separated class encoders for 5 epochs on the leakage-free WordNet substitute benchmark."

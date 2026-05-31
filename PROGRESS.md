@@ -11,20 +11,25 @@
 - `python validate.py --compare` now passes locally on regenerated scores.
 - CPU validation job `26274893-483` exited 0 after rerunning `scripts/evaluate.sh` and `python validate.py --compare` in the scheduler environment.
 - Verifier attempt 1 rejected the diagnostic MFS score in `scores.json` because the WordNet-substitute MFS value is not paper-comparable to the SemCor/Raganato MFS reference. The main `scores.json` now reports only the paper-comparable proposed-method score; the substitute MFS diagnostic is retained in `scoring/baseline_scores.json`.
+- Leakage-free DeBERTa job `2a74d342-b8b` completed end-to-end, proving `method_runs` after the leakage fix.
+- Patched the SANDWiCH class-scoring equation to use the paper's unaveraged `E_v + E_nonverb` score and its corresponding confidence weights.
 
 ## Results
 
 - Current milestone: `method_runs`.
+- Leakage-free DeBERTa-v3 run:
+  - `sandwich_wordnet`: `f1_all` 35.5, `f1_nouns` 28.571, `f1_verbs` 32.653, `coverage` 100.0, `param_count_M` 110.0.
+  - Diagnostic MFS baseline on the same substitute split: `f1_all` 12.5 with full coverage.
 - Previous WordNet substitute experiment before leakage removal:
   - `sandwich_wordnet`: `f1_all` 92.5, `f1_nouns` 93.878, `f1_verbs` 95.918, `coverage` 100.0, `param_count_M` 330.0.
 - Diagnostic WordNet-substitute baseline retained outside the paper-comparison contract:
   - `mfs_wordnet`: `f1_all` 12.5, `f1_nouns` 10.204, `f1_verbs` 8.163, `coverage` 100.0.
 - Paper reference for Table 1 core comparison: MFS 65.5 `f1_all`; SANDWiCH 89.0 `f1_all`.
-- The previous reproduced numbers are not yet sufficient for `core_claim` because they were produced before removing WordNet example leakage from candidate glosses. A new GPU job will regenerate data, baseline, method outputs, and scores with the leakage fix and DeBERTa backbones.
+- The leakage-free run is substantially above the substitute MFS diagnostic but still far below the paper's absolute F1, so a stronger corrected-score job is being submitted before claiming `core_claim`.
 
 ## Remaining
 
-- Run the leakage-free DeBERTa-v3 job and compare against the MFS diagnostic. If the SANDWiCH method still substantially beats the non-trivial baseline with full coverage, update to `core_claim`.
+- Run the corrected-score DeBERTa-v3 job with more training and more neighborhood nodes. If SANDWiCH continues to substantially beat the non-trivial MFS diagnostic with full coverage, update to `core_claim`.
 - Higher milestones would require adding more settings: larger WordNet split, SemCor/Raganato data if public access is prepared, or more paper baselines/backbones.
 
 ## Issues
@@ -42,6 +47,7 @@
 - Reproduction integrity audit found likely leakage from WordNet examples in candidate glosses. Fixed `data.sandwich_data.gloss()` so definitions and lemmas remain but examples are excluded by default.
 - Local login-node smoke tests are unreliable after package installation exposed corrupted/null-byte files in the system Python environment. The next validation will run inside the scheduler-managed container overlay.
 - Updated the scorer's reproduced parameter count to 110M for the DeBERTa-v3-xsmall retrieval plus two DeBERTa-v3-small class encoders used by the current scripts.
+- Job `2a74d342-b8b` used a short one-epoch configuration and produced only 35.5 F1. The next job increases training to five epochs and six neighborhood nodes per class while preserving the paper's pipeline.
 
 ## Deviations from Paper
 

@@ -46,4 +46,5 @@ Check off items as you complete them. Order doesn't matter — work however make
 - [x] Audit previous scores for leakage and reproduction-integrity issues
 - [x] Remove WordNet example leakage from candidate glosses
 - [x] Download DeBERTa-v3-xsmall and DeBERTa-v3-small for compute-node offline use
-- [ ] Run leakage-free DeBERTa SANDWiCH job
+- [x] Run leakage-free DeBERTa SANDWiCH job
+- [ ] Run corrected paper-formula SANDWiCH job
