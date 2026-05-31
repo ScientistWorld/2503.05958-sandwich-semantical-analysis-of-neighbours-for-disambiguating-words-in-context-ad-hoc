@@ -135,7 +135,7 @@ The core claim is supported when the SANDWiCH-style cluster method beats the mos
 
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: method_runs**
 
 ## Stop Justification
-- Completed at milestone `core_claim`.
+- Completed at milestone `method_runs`.
