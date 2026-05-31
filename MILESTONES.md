@@ -37,3 +37,4 @@
 - `python validate.py --post-reproducer` passes.
 
 ## Stop Justification
+- Completed at milestone `core_claim`.
