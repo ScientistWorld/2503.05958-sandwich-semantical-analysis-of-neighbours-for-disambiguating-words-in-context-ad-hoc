@@ -9,6 +9,14 @@
           "f1_verbs": 8.16326530612245,
           "coverage": 100.0,
           "param_count_M": 0.0
+        },
+        "sandwich_wordnet": {
+          "f1_all": 92.5,
+          "accuracy": 92.5,
+          "f1_nouns": 93.87755102040816,
+          "f1_verbs": 95.91836734693878,
+          "coverage": 100.0,
+          "param_count_M": 330.0
         }
       }
     }

@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: none
-notes: "Fixed failed job 2fc085a0-ce6: WordNet adjective satellites are now bucketed with adjectives so generated records have candidates. Resubmit GPU smoke job to run baseline, train SANDWiCH for one epoch, evaluate, and validate."
+notes: "Fixed failed job 9b420931-c9c: method now loads local NLTK WordNet data before building gloss pairs. Baseline already ran with f1_all=12.5; resubmit to train SANDWiCH, evaluate, and validate."
