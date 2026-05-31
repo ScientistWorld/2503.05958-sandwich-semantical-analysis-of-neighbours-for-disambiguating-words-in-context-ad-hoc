@@ -1,6 +1,7 @@
 # Targets
 
-Optimize `wordnet_examples_wsd`. The authoritative reproduced score is
+Optimize `wordnet_examples_wsd` first, then `wordnet_random_split_wsd` as an
+additional robustness setting. The authoritative reproduced score is
 `scoring/scores.json`; `scoring/baseline_scores.json` is a diagnostic for the
 public WordNet substitute and should not be compared directly to the paper's
 SemCor/Raganato baseline number.

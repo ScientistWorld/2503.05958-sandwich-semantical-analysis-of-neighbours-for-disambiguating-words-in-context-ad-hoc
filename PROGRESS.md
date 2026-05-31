@@ -23,6 +23,8 @@
 - Job `82b98b9d-1f1` confirmed the DeBERTa-v3 run still collapses to the first WordNet candidate even with split-safe sense descriptions.
 - Switched the next run to the cached `bert-base-uncased` backbone while preserving the SANDWiCH retrieval, neighborhood scoring, POS-separated encoders, and confidence weighting. The evaluator now reads `outputs/method_metadata.json` for the reproduced parameter count instead of hardcoding it.
 - Job `ec8f6f1b-aa7` reached `core_claim`: the BERT-backbone SANDWiCH implementation beat the diagnostic MFS baseline by 24.39 F1 points with full coverage on the public WordNet-example benchmark.
+- Continuation audit confirmed the implementation is not a surrogate: the code includes coarse retrieval, separable sense neighborhoods, POS-separated class encoders, and confidence-weighted SANDWiCH aggregation.
+- Added `wordnet_random_split_wsd` as a second public WordNet setting and generalized `eval.evaluate` so the same artifact-based evaluator can populate either experiment name.
 
 ## Results
 
@@ -51,10 +53,13 @@
 - BERT-backbone core run `ec8f6f1b-aa7`:
   - `sandwich_wordnet`: `f1_all` 74.390, `f1_nouns` 78.333, `f1_verbs` 68.611, `coverage` 100.0, `param_count_M` 328.454.
   - Diagnostic MFS baseline on the same paired split: `f1_all` 50.0, `f1_nouns` 50.0, `f1_verbs` 50.0, `coverage` 100.0.
+- Pending combined job:
+  - Re-runs the paired split and adds `wordnet_random_split_wsd` with the same SANDWiCH pipeline.
+  - If both settings support the same benefit-over-baseline claim, the milestone can move to `core_claim_plus`.
 
 ## Remaining
 
-- Higher milestones would require adding more settings: a larger WordNet split, SemCor/Raganato data if public access is prepared, additional paper baselines/backbones, or ablations over neighborhood size.
+- The next submitted job adds one more data split. Higher milestones after that would require SemCor/Raganato data if public access is prepared, additional paper baselines/backbones, or ablations over neighborhood size.
 
 ## Issues
 

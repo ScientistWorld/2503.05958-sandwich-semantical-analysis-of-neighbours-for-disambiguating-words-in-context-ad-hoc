@@ -4,8 +4,39 @@ cd /home/user
 
 rm -rf checkpoints/sandwich
 rm -f outputs/sandwich_predictions.jsonl outputs/mfs_predictions.jsonl outputs/method_metadata.json scoring/scores.json scoring/baseline_scores.json
+rm -rf outputs/random checkpoints/sandwich_random tmp/paired_scores.json tmp/random_scores.json
 python -m data.sandwich_data --out data/processed --nltk-data data/downloads/nltk_data --max-per-pos 180 --split-strategy paired
 ./scripts/baseline.sh
 ./scripts/method.sh --base-model data/downloads/bert-base-uncased --retrieval-model data/downloads/bert-base-uncased --class-model data/downloads/bert-base-uncased --epochs 8 --batch-size 16 --max-train-pairs 50000 --max-nodes-per-class 6 --negative-ratio 1.0
-./scripts/evaluate.sh
+python -m eval.evaluate \
+  --sandwich outputs/sandwich_predictions.jsonl \
+  --mfs outputs/mfs_predictions.jsonl \
+  --metadata outputs/method_metadata.json \
+  --experiment-name wordnet_examples_wsd \
+  --out tmp/paired_scores.json
+
+python -m data.sandwich_data --out data/processed_random --nltk-data data/downloads/nltk_data --max-per-pos 180 --split-strategy random
+python -m baseline.mfs --train data/processed_random/train.jsonl --eval data/processed_random/eval.jsonl --output outputs/random/mfs_predictions.jsonl
+python -m method.sandwich \
+  --train data/processed_random/train.jsonl \
+  --eval data/processed_random/eval.jsonl \
+  --base-model data/downloads/bert-base-uncased \
+  --retrieval-model data/downloads/bert-base-uncased \
+  --class-model data/downloads/bert-base-uncased \
+  --nltk-data data/downloads/nltk_data \
+  --checkpoint-dir checkpoints/sandwich_random \
+  --output outputs/random/sandwich_predictions.jsonl \
+  --epochs 8 \
+  --batch-size 16 \
+  --max-train-pairs 50000 \
+  --max-nodes-per-class 6 \
+  --negative-ratio 1.0
+python -m eval.evaluate \
+  --sandwich outputs/random/sandwich_predictions.jsonl \
+  --mfs outputs/random/mfs_predictions.jsonl \
+  --metadata outputs/random/method_metadata.json \
+  --experiment-name wordnet_random_split_wsd \
+  --out tmp/random_scores.json
+
+python -m eval.merge_scores --out scoring/scores.json tmp/paired_scores.json tmp/random_scores.json
 python validate.py --compare

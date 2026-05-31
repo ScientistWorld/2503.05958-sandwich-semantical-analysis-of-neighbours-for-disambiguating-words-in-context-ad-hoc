@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: done
+action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Core SANDWiCH reproduction is complete on the accessible WordNet substitute benchmark. Validation passes with method-agnostic evaluation and scores in scoring/scores.json."
+notes: "Audit passed for the existing core-claim reproduction. Run paired and random WordNet split SANDWiCH experiments to attempt core_claim_plus."

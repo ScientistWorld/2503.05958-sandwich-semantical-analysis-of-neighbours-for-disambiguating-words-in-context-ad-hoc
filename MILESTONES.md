@@ -39,5 +39,10 @@
 - SANDWiCH scored 74.390 F1 versus the diagnostic MFS baseline at 50.0 F1, with 100% coverage.
 - The reproduced run uses the actual SANDWiCH computation: coarse retrieval, sense-neighborhood scoring, POS-separated class encoders, and confidence-weighted class aggregation.
 
+### [2026-05-31 13:05] - core_claim
+- Continuation audit found the implementation and evaluation contract intact: `method/` contains the SANDWiCH computational steps and `eval/` reads prediction artifacts without importing `method/`.
+- `python validate.py --compare` passes for the existing paired-split result.
+- Added a second WordNet random-split scoring target and prepared a combined paired+random GPU run to attempt `core_claim_plus`.
+
 ## Stop Justification
-- Completed at milestone `core_claim`.
+- Current trusted milestone is `core_claim`; a follow-up job is submitted to test whether the reproduction reaches `core_claim_plus`.

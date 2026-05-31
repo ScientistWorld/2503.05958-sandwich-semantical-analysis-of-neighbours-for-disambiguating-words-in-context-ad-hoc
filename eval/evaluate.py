@@ -44,6 +44,11 @@ def main():
     p.add_argument("--out", type=Path, default=Path("scoring/scores.json"))
     p.add_argument("--metadata", type=Path, default=Path("outputs/method_metadata.json"))
     p.add_argument(
+        "--experiment-name",
+        default="wordnet_examples_wsd",
+        help="Name of the scoring/reference experiment to populate.",
+    )
+    p.add_argument(
         "--include-mfs",
         action="store_true",
         help="Include the substitute-benchmark MFS diagnostic in the output file.",
@@ -57,7 +62,7 @@ def main():
     if read_jsonl(args.sandwich):
         metadata = read_metadata(args.metadata)
         results["sandwich_wordnet"] = {**sw, "param_count_M": metadata.get("param_count_M", 110.0)}
-    scores = {"experiments": {"wordnet_examples_wsd": {"results": results}}}
+    scores = {"experiments": {args.experiment_name: {"results": results}}}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(scores, indent=2) + "\n")
     print(json.dumps(scores, indent=2))
