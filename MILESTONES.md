@@ -29,4 +29,9 @@
 - Artifact analysis showed all SANDWiCH predictions equal the first WordNet candidate, so the class scores were not discriminative enough.
 - Added split-safe sense descriptions with training-only examples and prepared another GPU job.
 
+### [2026-05-31 12:27] - method_runs
+- Job `82b98b9d-1f1` completed the split-safe description DeBERTa-v3 run but again scored 30.918 F1 and predicted the first candidate for every row.
+- Updated evaluation to read reproduced parameter count from a method metadata artifact.
+- Switched the next job to the cached BERT backbone while preserving the SANDWiCH algorithm.
+
 ## Stop Justification

@@ -151,6 +151,10 @@ def confidence_weight(score_sum: float) -> float:
     return math.exp(2.0 * abs(score_sum - 1.0))
 
 
+def param_count_m(models) -> float:
+    return sum(sum(p.numel() for p in model.parameters()) for model in models) / 1_000_000
+
+
 def predict(records, models, tokenizers, args, device):
     outputs = []
     coarse_model, nv_model, nonverb_model = models
@@ -231,6 +235,14 @@ def main():
     outputs = predict(eval_records, (coarse, nv, nonverb), (coarse_tok, nv_tok, nonverb_tok), args, device)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text("\n".join(json.dumps(x) for x in outputs) + "\n")
+    metadata = {
+        "param_count_M": round(param_count_m((coarse, nv, nonverb)), 3),
+        "retrieval_model": str(retrieval_model),
+        "class_model": str(class_model),
+        "negative_ratio": args.negative_ratio,
+        "epochs": args.epochs,
+    }
+    (args.output.parent / "method_metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
 
 
 if __name__ == "__main__":

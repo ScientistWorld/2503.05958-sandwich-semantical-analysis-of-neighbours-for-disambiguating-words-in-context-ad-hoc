@@ -31,11 +31,18 @@ def summarize(rows: list[dict]) -> dict[str, float]:
     }
 
 
+def read_metadata(path: Path) -> dict:
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text())
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--sandwich", type=Path, default=Path("outputs/sandwich_predictions.jsonl"))
     p.add_argument("--mfs", type=Path, default=Path("outputs/mfs_predictions.jsonl"))
     p.add_argument("--out", type=Path, default=Path("scoring/scores.json"))
+    p.add_argument("--metadata", type=Path, default=Path("outputs/method_metadata.json"))
     p.add_argument(
         "--include-mfs",
         action="store_true",
@@ -48,9 +55,8 @@ def main():
         results["mfs_wordnet"] = {**mfs, "param_count_M": 0.0}
     sw = summarize(read_jsonl(args.sandwich))
     if read_jsonl(args.sandwich):
-        # Reproduction default: DeBERTa-v3-xsmall retrieval (~22M) plus two
-        # DeBERTa-v3-small class encoders (~44M each).
-        results["sandwich_wordnet"] = {**sw, "param_count_M": 110.0}
+        metadata = read_metadata(args.metadata)
+        results["sandwich_wordnet"] = {**sw, "param_count_M": metadata.get("param_count_M", 110.0)}
     scores = {"experiments": {"wordnet_examples_wsd": {"results": results}}}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(scores, indent=2) + "\n")
