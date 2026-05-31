@@ -9,6 +9,7 @@
 ## Results
 
 - No reproduced scores yet. A GPU job is being submitted to train and evaluate the implemented method.
+- Continuation audit on 2026-05-31 found no `scoring/scores.json`, so no milestone above `none` is justified yet. The next submitted job must produce real baseline and SANDWiCH predictions.
 
 ## Remaining
 
@@ -19,6 +20,7 @@
 
 - BabelNet 5.0 is gated/licensed and cannot be redistributed in this gym.
 - The paper does not appear to have an official code release in the searched public results.
+- The previous `action.yaml` requested a job, but this continuation has no logs or scores available, so the run either did not execute or did not leave artifacts.
 
 ## Deviations from Paper
 
