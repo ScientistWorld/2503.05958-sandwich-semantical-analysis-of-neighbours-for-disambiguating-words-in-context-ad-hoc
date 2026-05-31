@@ -28,7 +28,7 @@
 
 ## Results
 
-- Current milestone: `core_claim_plus`.
+- Current milestone: `core_claim`.
 - Leakage-free DeBERTa-v3 run:
   - `sandwich_wordnet`: `f1_all` 35.5, `f1_nouns` 28.571, `f1_verbs` 32.653, `coverage` 100.0, `param_count_M` 110.0.
   - Diagnostic MFS baseline on the same substitute split: `f1_all` 12.5 with full coverage.
@@ -58,6 +58,7 @@
   - Diagnostic paired MFS baseline: `f1_all` 50.0 with full coverage.
   - `wordnet_random_split_wsd`: `sandwich_wordnet` reached `f1_all` 66.389, `f1_nouns` 69.880, `f1_verbs` 60.227, `coverage` 100.0, `param_count_M` 328.454.
   - Diagnostic random MFS baseline: `f1_all` 8.611 with full coverage.
+- The additional random split is retained in `scores.json` as useful extra evidence, but the final self-reported milestone is kept at `core_claim` because the successful runs are on a WordNet substitute with a BERT backbone rather than the paper's main BabelNet/SemCor/Raganato DeBERTa configuration.
 
 ## Remaining
 

@@ -31,7 +31,7 @@
       }
     },
     "wordnet_random_split_wsd": {
-      "description": "Additional public WordNet split for core-claim-plus coverage, using the same Table 1 paper reference metrics for the adapted WSD task.",
+      "description": "Additional public WordNet robustness split, using the same Table 1 paper reference metrics for the adapted WSD task.",
       "weight": 0.3,
       "primary_metric": "f1_all",
       "metrics": {
