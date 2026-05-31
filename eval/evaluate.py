@@ -14,19 +14,47 @@ def read_jsonl(path: Path):
 
 def summarize(rows: list[dict]) -> dict[str, float]:
     if not rows:
-        return {"f1_all": 0.0, "f1_nouns": 0.0, "f1_verbs": 0.0, "coverage": 0.0}
+        return {
+            "f1_all": 0.0,
+            "f1_nouns": 0.0,
+            "f1_verbs": 0.0,
+            "f1_adjectives": 0.0,
+            "f1_adverbs": 0.0,
+            "balanced_pos_accuracy": 0.0,
+            "high_ambiguity_accuracy": 0.0,
+            "coverage": 0.0,
+        }
     total = len(rows)
     correct = sum(1 for r in rows if r["prediction"] == r["gold"])
     by_pos = defaultdict(list)
     for r in rows:
         by_pos[r["pos"]].append(r)
+
     def pos_acc(pos):
         vals = by_pos.get(pos, [])
         return 100.0 * sum(1 for r in vals if r["prediction"] == r["gold"]) / len(vals) if vals else 0.0
+
+    pos_scores = {
+        "n": pos_acc("n"),
+        "v": pos_acc("v"),
+        "a": pos_acc("a"),
+        "r": pos_acc("r"),
+    }
+    nonempty_pos_scores = [score for pos, score in pos_scores.items() if by_pos.get(pos)]
+    high_ambiguity = [r for r in rows if r.get("num_candidates", 0) >= 5]
+    high_ambiguity_accuracy = (
+        100.0 * sum(1 for r in high_ambiguity if r["prediction"] == r["gold"]) / len(high_ambiguity)
+        if high_ambiguity
+        else 0.0
+    )
     return {
         "f1_all": 100.0 * correct / total,
-        "f1_nouns": pos_acc("n"),
-        "f1_verbs": pos_acc("v"),
+        "f1_nouns": pos_scores["n"],
+        "f1_verbs": pos_scores["v"],
+        "f1_adjectives": pos_scores["a"],
+        "f1_adverbs": pos_scores["r"],
+        "balanced_pos_accuracy": sum(nonempty_pos_scores) / len(nonempty_pos_scores) if nonempty_pos_scores else 0.0,
+        "high_ambiguity_accuracy": high_ambiguity_accuracy,
         "coverage": 100.0 * sum(1 for r in rows if r.get("prediction")) / total,
     }
 
