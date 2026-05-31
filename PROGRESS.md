@@ -23,6 +23,8 @@
 - The previous `action.yaml` requested a job, but this continuation has no logs or scores available, so the run either did not execute or did not leave artifacts.
 - Job `2fc085a0-ce6` failed in `baseline/mfs.py` because generated adjective records could have empty candidates. Root cause: WordNet adjective satellites use POS `s`, while the generator filtered only exact `a`.
 - Fixed the generator to bucket adjective satellites with adjectives and added a defensive baseline fallback for malformed records.
+- Job `9b420931-c9c` reached baseline evaluation and produced an MFS `f1_all` of 12.5 on the generated split, confirming the task is non-trivial. It then failed when method training tried to call WordNet without the local NLTK data path.
+- Fixed `method/sandwich.py` and `scripts/method.sh` so the method uses `data/downloads/nltk_data` consistently.
 
 ## Deviations from Paper
 

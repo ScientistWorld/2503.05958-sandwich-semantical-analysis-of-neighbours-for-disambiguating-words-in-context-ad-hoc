@@ -10,7 +10,7 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 from transformers import AutoModelForSequenceClassification, AutoTokenizer, get_linear_schedule_with_warmup
 
-from data.sandwich_data import gloss
+from data.sandwich_data import ensure_nltk, gloss
 
 
 def read_jsonl(path: Path) -> list[dict]:
@@ -167,6 +167,7 @@ def main():
     p.add_argument("--train", type=Path, default=Path("data/processed/train.jsonl"))
     p.add_argument("--eval", type=Path, default=Path("data/processed/eval.jsonl"))
     p.add_argument("--base-model", type=Path, default=Path("data/downloads/bert-base-uncased"))
+    p.add_argument("--nltk-data", type=Path, default=Path("data/downloads/nltk_data"))
     p.add_argument("--checkpoint-dir", type=Path, default=Path("checkpoints/sandwich"))
     p.add_argument("--output", type=Path, default=Path("outputs/sandwich_predictions.jsonl"))
     p.add_argument("--epochs", type=int, default=2)
@@ -181,6 +182,7 @@ def main():
     args = p.parse_args()
 
     set_seed(args.seed)
+    ensure_nltk(args.nltk_data)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     train = read_jsonl(args.train)
     eval_records = read_jsonl(args.eval)
