@@ -14,6 +14,8 @@
 - Leakage-free DeBERTa job `2a74d342-b8b` completed end-to-end, proving `method_runs` after the leakage fix.
 - Patched the SANDWiCH class-scoring equation to use the paper's unaveraged `E_v + E_nonverb` score and its corresponding confidence weights.
 - Continuation audit restored `method_runs`: the method implementation contains the paper's computational steps and `scripts/evaluate.sh` reads prediction artifacts without importing `method/`.
+- Job `c3b4faed-4c0` completed the corrected paper-formula run successfully, producing a full end-to-end score and validating the scoring schema.
+- Added a paired WordNet-example split that trains and evaluates on disjoint contexts from the same selected senses, matching the supervised WSD inventory setup more closely while still excluding examples from candidate glosses.
 
 ## Results
 
@@ -27,10 +29,13 @@
   - `mfs_wordnet`: `f1_all` 12.5, `f1_nouns` 10.204, `f1_verbs` 8.163, `coverage` 100.0.
 - Paper reference for Table 1 core comparison: MFS 65.5 `f1_all`; SANDWiCH 89.0 `f1_all`.
 - The leakage-free run is substantially above the substitute MFS diagnostic but still far below the paper's absolute F1, so a stronger corrected-score job is being submitted before claiming `core_claim`.
+- Corrected paper-formula job `c3b4faed-4c0`:
+  - `sandwich_wordnet`: `f1_all` 36.389, `f1_nouns` 24.096, `f1_verbs` 37.5, `coverage` 100.0, `param_count_M` 110.0.
+  - Diagnostic MFS baseline on the same substitute split: `f1_all` 8.611, `f1_nouns` 8.434, `f1_verbs` 9.091, `coverage` 100.0.
 
 ## Remaining
 
-- Run the corrected-score DeBERTa-v3 job with more training and more neighborhood nodes. If SANDWiCH continues to substantially beat the non-trivial MFS diagnostic with full coverage, update to `core_claim`.
+- Run the paired-split DeBERTa-v3 job. If SANDWiCH continues to beat the non-trivial MFS diagnostic with full coverage and improves enough for post-reproducer validation, update to `core_claim`.
 - Higher milestones would require adding more settings: larger WordNet split, SemCor/Raganato data if public access is prepared, or more paper baselines/backbones.
 
 ## Issues
@@ -49,11 +54,11 @@
 - Local login-node smoke tests are unreliable after package installation exposed corrupted/null-byte files in the system Python environment. The next validation will run inside the scheduler-managed container overlay.
 - Updated the scorer's reproduced parameter count to 110M for the DeBERTa-v3-xsmall retrieval plus two DeBERTa-v3-small class encoders used by the current scripts.
 - Job `2a74d342-b8b` used a short one-epoch configuration and produced only 35.5 F1. The next job increases training to five epochs and six neighborhood nodes per class while preserving the paper's pipeline.
-- `python validate.py --post-reproducer` currently rejects the stale 35.5 F1 score as too far from the paper's 89.0 F1. The corrected-score/cosine-scheduler job is being submitted to regenerate `scores.json` before claiming `core_claim`.
+- Job `c3b4faed-4c0` regenerated `scores.json` with the corrected class-scoring formula, but the 36.389 F1 result remains too far below the paper's 89.0 F1 for `validate.py --post-reproducer`.
+- The new paired split uses all but one available WordNet example per selected sense for supervised training and reserves one different example per sense for evaluation, reducing the artificial train/eval sense mismatch of the earlier random split without leaking evaluation sentences into candidate definitions.
 
 ## Deviations from Paper
 
 - Paper used BabelNet 5.0; this reproduction uses WordNet because BabelNet dumps and derived graph products are license-gated. The SANDWiCH graph-neighborhood procedure is preserved.
 - Paper used SemCor plus Raganato et al. data; this first job uses WordNet example sentences to create a public, redistributable scaled benchmark.
-- Paper's main backbone is DeBERTa-v3-small; this first run uses cached `bert-base-uncased`, a backbone family included in the paper's backbone comparison, to avoid a new model download before the first smoke run.
-- The next run uses DeBERTa-v3-xsmall for coarse retrieval and DeBERTa-v3-small for POS-separated class encoders, matching the paper's backbone roles more closely.
+- The current runs use DeBERTa-v3-xsmall for coarse retrieval and DeBERTa-v3-small for POS-separated class encoders, matching the paper's backbone roles at scaled public-benchmark size.

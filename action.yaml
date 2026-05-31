@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: method_runs
-notes: "Run corrected SANDWiCH class scoring and paper-matching cosine scheduler with DeBERTa-v3-xsmall retrieval and DeBERTa-v3-small POS-separated class encoders for 5 epochs on the leakage-free WordNet substitute benchmark."
+notes: "Run SANDWiCH on the paired WordNet-example split with disjoint train/eval contexts for the same supervised senses, using DeBERTa-v3-xsmall retrieval and DeBERTa-v3-small POS-separated class encoders for 5 epochs."

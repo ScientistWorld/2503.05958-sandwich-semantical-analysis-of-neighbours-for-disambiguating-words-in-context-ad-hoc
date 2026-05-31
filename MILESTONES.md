@@ -14,4 +14,9 @@
 - `validate.py --compare` passes, but `validate.py --post-reproducer` rejects the stale 35.5 F1 score as too far from the paper reference.
 - Switched training to the paper's cosine annealing scheduler and prepared a corrected GPU run before claiming `core_claim`.
 
+### [2026-05-31 11:38] - method_runs
+- Job `c3b4faed-4c0` completed the corrected paper-formula DeBERTa-v3 run end-to-end with schema validation.
+- SANDWiCH scored 36.389 F1 versus an 8.611 diagnostic MFS baseline with full coverage, but the absolute score is still too low for `core_claim`.
+- Added a paired WordNet-example split so the next job evaluates held-out contexts for supervised senses rather than mostly unseen-sense examples.
+
 ## Stop Justification

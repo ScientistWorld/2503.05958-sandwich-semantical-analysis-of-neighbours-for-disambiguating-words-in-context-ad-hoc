@@ -145,21 +145,108 @@ def make_records(seed: int, max_per_pos: int, min_senses: int = 2):
     return records
 
 
+def make_paired_splits(seed: int, max_per_pos: int, min_senses: int = 2):
+    """Build train/eval splits with different contexts for the same senses.
+
+    The paper trains on SemCor and evaluates on held-out WSD contexts from the
+    same lexical inventory. For the public WordNet substitute, we mirror that
+    regime by selecting senses with at least two example sentences: all but one
+    context are used for training and a different context is reserved for evaluation.
+    Candidate gloss text still excludes examples, so the gold sentence is not
+    leaked through the candidate definitions.
+    """
+    rng = random.Random(seed)
+    train_records = []
+    eval_records = []
+    for pos in POS:
+        by_lemma = defaultdict(list)
+        for syn in wn.all_synsets(pos=pos):
+            if len(syn.examples()) < 2:
+                continue
+            for lemma_obj in syn.lemmas():
+                lemma = lemma_obj.name().lower()
+                if len(candidate_synsets(lemma, pos)) >= min_senses:
+                    by_lemma[lemma].append(syn)
+
+        lemmas = list(by_lemma)
+        rng.shuffle(lemmas)
+        count = 0
+        for lemma in lemmas:
+            usable = [
+                s for s in dict.fromkeys(by_lemma[lemma])
+                if len(s.examples()) >= 2 and pos_bucket(s.pos()) == pos
+            ]
+            if len({s.name() for s in usable}) < 2:
+                continue
+            neighborhoods = build_neighborhoods(lemma, pos)
+            candidates = [s.name() for s in candidate_synsets(lemma, pos)]
+            for syn in usable[:2]:
+                examples = [normalize(x) for x in syn.examples()]
+                rng.shuffle(examples)
+                for sentence in examples[:-1]:
+                    train_records.append(
+                        {
+                            "id": f"train.{lemma}.{pos}.{len(train_records)}",
+                            "lemma": lemma,
+                            "pos": pos,
+                            "sentence": mark_target(sentence, lemma),
+                            "gold": syn.name(),
+                            "candidates": candidates,
+                            "neighborhoods": neighborhoods,
+                        }
+                    )
+                eval_records.append(
+                    {
+                        "id": f"eval.{lemma}.{pos}.{len(eval_records)}",
+                        "lemma": lemma,
+                        "pos": pos,
+                        "sentence": mark_target(examples[-1], lemma),
+                        "gold": syn.name(),
+                        "candidates": candidates,
+                        "neighborhoods": neighborhoods,
+                    }
+                )
+            count += 1
+            if count >= max_per_pos:
+                break
+
+    rng.shuffle(train_records)
+    rng.shuffle(eval_records)
+    return train_records, eval_records
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, default=Path("data/processed"))
     parser.add_argument("--nltk-data", type=Path, default=Path("data/downloads/nltk_data"))
     parser.add_argument("--seed", type=int, default=13)
     parser.add_argument("--max-per-pos", type=int, default=180)
+    parser.add_argument(
+        "--split-strategy",
+        choices=["paired", "random"],
+        default="paired",
+        help="paired holds out different examples for seen senses; random preserves the earlier one-record split.",
+    )
     args = parser.parse_args()
 
     ensure_nltk(args.nltk_data)
-    records = make_records(args.seed, args.max_per_pos)
-    split = int(len(records) * 0.75)
+    if args.split_strategy == "paired":
+        train_records, eval_records = make_paired_splits(args.seed, args.max_per_pos)
+    else:
+        records = make_records(args.seed, args.max_per_pos)
+        split = int(len(records) * 0.75)
+        train_records, eval_records = records[:split], records[split:]
+
     args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / "train.jsonl").write_text("\n".join(json.dumps(x) for x in records[:split]) + "\n")
-    (args.out / "eval.jsonl").write_text("\n".join(json.dumps(x) for x in records[split:]) + "\n")
-    meta = {"records": len(records), "train": split, "eval": len(records) - split, "seed": args.seed}
+    (args.out / "train.jsonl").write_text("\n".join(json.dumps(x) for x in train_records) + "\n")
+    (args.out / "eval.jsonl").write_text("\n".join(json.dumps(x) for x in eval_records) + "\n")
+    meta = {
+        "records": len(train_records) + len(eval_records),
+        "train": len(train_records),
+        "eval": len(eval_records),
+        "seed": args.seed,
+        "split_strategy": args.split_strategy,
+    }
     (args.out / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
 
 
