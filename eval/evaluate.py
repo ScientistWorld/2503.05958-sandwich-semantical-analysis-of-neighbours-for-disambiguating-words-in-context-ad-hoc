@@ -48,7 +48,9 @@ def main():
         results["mfs_wordnet"] = {**mfs, "param_count_M": 0.0}
     sw = summarize(read_jsonl(args.sandwich))
     if read_jsonl(args.sandwich):
-        results["sandwich_wordnet"] = {**sw, "param_count_M": 330.0}
+        # Reproduction default: DeBERTa-v3-xsmall retrieval (~22M) plus two
+        # DeBERTa-v3-small class encoders (~44M each).
+        results["sandwich_wordnet"] = {**sw, "param_count_M": 110.0}
     scores = {"experiments": {"wordnet_examples_wsd": {"results": results}}}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(scores, indent=2) + "\n")

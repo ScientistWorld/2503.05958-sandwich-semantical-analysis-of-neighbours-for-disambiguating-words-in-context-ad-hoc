@@ -15,7 +15,7 @@
 ## Results
 
 - Current milestone: `method_runs`.
-- Reproduced WordNet substitute experiment:
+- Previous WordNet substitute experiment before leakage removal:
   - `sandwich_wordnet`: `f1_all` 92.5, `f1_nouns` 93.878, `f1_verbs` 95.918, `coverage` 100.0, `param_count_M` 330.0.
 - Diagnostic WordNet-substitute baseline retained outside the paper-comparison contract:
   - `mfs_wordnet`: `f1_all` 12.5, `f1_nouns` 10.204, `f1_verbs` 8.163, `coverage` 100.0.
@@ -41,6 +41,7 @@
 - Post-reproducer validation initially failed because `scores.json` compared the substitute-benchmark MFS diagnostic against the paper's real-benchmark MFS number. Moved that diagnostic to `scoring/baseline_scores.json`; `python validate.py --post-reproducer` now passes.
 - Reproduction integrity audit found likely leakage from WordNet examples in candidate glosses. Fixed `data.sandwich_data.gloss()` so definitions and lemmas remain but examples are excluded by default.
 - Local login-node smoke tests are unreliable after package installation exposed corrupted/null-byte files in the system Python environment. The next validation will run inside the scheduler-managed container overlay.
+- Updated the scorer's reproduced parameter count to 110M for the DeBERTa-v3-xsmall retrieval plus two DeBERTa-v3-small class encoders used by the current scripts.
 
 ## Deviations from Paper
 
