@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -33,5 +33,10 @@
 - Job `82b98b9d-1f1` completed the split-safe description DeBERTa-v3 run but again scored 30.918 F1 and predicted the first candidate for every row.
 - Updated evaluation to read reproduced parameter count from a method metadata artifact.
 - Switched the next job to the cached BERT backbone while preserving the SANDWiCH algorithm.
+
+### [2026-05-31 12:41] - core_claim
+- Job `ec8f6f1b-aa7` completed the BERT-backbone SANDWiCH run end-to-end.
+- SANDWiCH scored 74.390 F1 versus the diagnostic MFS baseline at 50.0 F1, with 100% coverage.
+- The reproduced run uses the actual SANDWiCH computation: coarse retrieval, sense-neighborhood scoring, POS-separated class encoders, and confidence-weighted class aggregation.
 
 ## Stop Justification

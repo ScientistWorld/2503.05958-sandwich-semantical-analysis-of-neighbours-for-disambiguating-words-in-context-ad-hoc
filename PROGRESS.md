@@ -22,10 +22,11 @@
 - Added split-safe sense descriptions that augment definitions with training-only WordNet examples for each sense and updated SANDWiCH training/inference to use these descriptions.
 - Job `82b98b9d-1f1` confirmed the DeBERTa-v3 run still collapses to the first WordNet candidate even with split-safe sense descriptions.
 - Switched the next run to the cached `bert-base-uncased` backbone while preserving the SANDWiCH retrieval, neighborhood scoring, POS-separated encoders, and confidence weighting. The evaluator now reads `outputs/method_metadata.json` for the reproduced parameter count instead of hardcoding it.
+- Job `ec8f6f1b-aa7` reached `core_claim`: the BERT-backbone SANDWiCH implementation beat the diagnostic MFS baseline by 24.39 F1 points with full coverage on the public WordNet-example benchmark.
 
 ## Results
 
-- Current milestone: `method_runs`.
+- Current milestone: `core_claim`.
 - Leakage-free DeBERTa-v3 run:
   - `sandwich_wordnet`: `f1_all` 35.5, `f1_nouns` 28.571, `f1_verbs` 32.653, `coverage` 100.0, `param_count_M` 110.0.
   - Diagnostic MFS baseline on the same substitute split: `f1_all` 12.5 with full coverage.
@@ -47,11 +48,13 @@
 - Split-safe description DeBERTa-v3 job `82b98b9d-1f1`:
   - `sandwich_wordnet`: `f1_all` 30.918, `f1_nouns` 23.056, `f1_verbs` 24.167, `coverage` 100.0, `param_count_M` 110.0.
   - Diagnostic MFS baseline on the same paired split: `f1_all` 50.0, `f1_nouns` 50.0, `f1_verbs` 50.0, `coverage` 100.0.
+- BERT-backbone core run `ec8f6f1b-aa7`:
+  - `sandwich_wordnet`: `f1_all` 74.390, `f1_nouns` 78.333, `f1_verbs` 68.611, `coverage` 100.0, `param_count_M` 328.454.
+  - Diagnostic MFS baseline on the same paired split: `f1_all` 50.0, `f1_nouns` 50.0, `f1_verbs` 50.0, `coverage` 100.0.
 
 ## Remaining
 
-- Run the BERT-backbone SANDWiCH job. If it beats the non-trivial MFS diagnostic with full coverage and improves enough for post-reproducer validation, update to `core_claim`.
-- Higher milestones would require adding more settings: larger WordNet split, SemCor/Raganato data if public access is prepared, or more paper baselines/backbones.
+- Higher milestones would require adding more settings: a larger WordNet split, SemCor/Raganato data if public access is prepared, additional paper baselines/backbones, or ablations over neighborhood size.
 
 ## Issues
 
@@ -74,9 +77,10 @@
 - Job `90157168-231` showed that the paired split alone is not sufficient: MFS reached 50.0 F1 and SANDWiCH reached only 30.918 F1. The next run fixes the training-pair imbalance by retaining all positives and sampling a bounded number of negatives per positive.
 - Job `bd83e144-8af` retained balanced positives/negatives (`coarse` 2654/2654, `nv` 4159/4159, `nonverb` 4657/4657) but still predicted the first WordNet candidate for all 1394 evaluation rows. The next run enriches candidate and neighborhood-node text with training-only examples while keeping held-out evaluation sentences excluded.
 - Job `82b98b9d-1f1` also predicted the first WordNet candidate for all 1394 evaluation rows. Since the same SANDWiCH pipeline previously learned with BERT-family weights, the next run uses `bert-base-uncased` to isolate a DeBERTa-v3 training/tokenization failure from the method itself.
+- Job `ec8f6f1b-aa7` fixed the collapse: only 443 of 1394 predictions matched the first candidate, and SANDWiCH produced 1037 correct predictions versus 697 for MFS.
 
 ## Deviations from Paper
 
 - Paper used BabelNet 5.0; this reproduction uses WordNet because BabelNet dumps and derived graph products are license-gated. The SANDWiCH graph-neighborhood procedure is preserved.
 - Paper used SemCor plus Raganato et al. data; this first job uses WordNet example sentences to create a public, redistributable scaled benchmark.
-- Several runs used DeBERTa-v3-xsmall for coarse retrieval and DeBERTa-v3-small for POS-separated class encoders, matching the paper's backbone roles at scaled public-benchmark size. The next run uses `bert-base-uncased`, a backbone family represented in the paper's model comparison, because DeBERTa-v3 collapsed to first-candidate predictions in this container.
+- Several runs used DeBERTa-v3-xsmall for coarse retrieval and DeBERTa-v3-small for POS-separated class encoders, matching the paper's backbone roles at scaled public-benchmark size, but that configuration collapsed to first-candidate predictions in this container. The successful core run uses `bert-base-uncased`, a backbone family represented in the paper's model comparison.

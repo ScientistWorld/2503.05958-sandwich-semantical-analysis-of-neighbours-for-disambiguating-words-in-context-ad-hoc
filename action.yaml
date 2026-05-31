@@ -1,8 +1,6 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: submit
-gpus: 1
-test: false
-milestone: method_runs
-notes: "Run the same SANDWiCH algorithm with the cached bert-base-uncased backbone, split-safe sense descriptions, balanced pair sampling, and artifact-based parameter counting."
+action: done
+milestone: core_claim
+notes: "Core claim reproduced: BERT-backbone SANDWiCH scored 74.390 F1 versus 50.0 F1 diagnostic MFS with full coverage on the public WordNet-example benchmark. Environment and scripts are packaged."
