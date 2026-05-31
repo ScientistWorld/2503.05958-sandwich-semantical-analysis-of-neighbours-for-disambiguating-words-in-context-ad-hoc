@@ -69,11 +69,11 @@ def cluster_pairs(records, group: str, max_nodes_per_class: int):
     return pairs
 
 
-def train_model(name: str, model_dir: Path, pairs, args, device: torch.device):
-    tokenizer = AutoTokenizer.from_pretrained(args.base_model, local_files_only=True)
+def train_model(name: str, model_dir: Path, pairs, args, device: torch.device, base_model: Path):
+    tokenizer = AutoTokenizer.from_pretrained(base_model, local_files_only=True)
     tokenizer.add_tokens(["[D]"], special_tokens=True)
     model = AutoModelForSequenceClassification.from_pretrained(
-        args.base_model, num_labels=2, local_files_only=True
+        base_model, num_labels=2, local_files_only=True
     )
     model.resize_token_embeddings(len(tokenizer))
     model.to(device)
@@ -166,7 +166,9 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--train", type=Path, default=Path("data/processed/train.jsonl"))
     p.add_argument("--eval", type=Path, default=Path("data/processed/eval.jsonl"))
-    p.add_argument("--base-model", type=Path, default=Path("data/downloads/bert-base-uncased"))
+    p.add_argument("--base-model", type=Path, default=Path("data/downloads/deberta-v3-small"))
+    p.add_argument("--retrieval-model", type=Path, default=None)
+    p.add_argument("--class-model", type=Path, default=None)
     p.add_argument("--nltk-data", type=Path, default=Path("data/downloads/nltk_data"))
     p.add_argument("--checkpoint-dir", type=Path, default=Path("checkpoints/sandwich"))
     p.add_argument("--output", type=Path, default=Path("outputs/sandwich_predictions.jsonl"))
@@ -180,6 +182,8 @@ def main():
     p.add_argument("--top-k", type=int, default=30)
     p.add_argument("--seed", type=int, default=13)
     args = p.parse_args()
+    retrieval_model = args.retrieval_model or args.base_model
+    class_model = args.class_model or args.base_model
 
     set_seed(args.seed)
     ensure_nltk(args.nltk_data)
@@ -188,10 +192,10 @@ def main():
     eval_records = read_jsonl(args.eval)
     args.checkpoint_dir.mkdir(parents=True, exist_ok=True)
 
-    coarse, coarse_tok = train_model("coarse", args.checkpoint_dir / "coarse", direct_pairs(train), args, device)
-    nv, nv_tok = train_model("nv", args.checkpoint_dir / "nv", cluster_pairs(train, "nv", args.max_nodes_per_class), args, device)
+    coarse, coarse_tok = train_model("coarse", args.checkpoint_dir / "coarse", direct_pairs(train), args, device, retrieval_model)
+    nv, nv_tok = train_model("nv", args.checkpoint_dir / "nv", cluster_pairs(train, "nv", args.max_nodes_per_class), args, device, class_model)
     nonverb, nonverb_tok = train_model(
-        "nonverb", args.checkpoint_dir / "nonverb", cluster_pairs(train, "nonverb", args.max_nodes_per_class), args, device
+        "nonverb", args.checkpoint_dir / "nonverb", cluster_pairs(train, "nonverb", args.max_nodes_per_class), args, device, class_model
     )
     outputs = predict(eval_records, (coarse, nv, nonverb), (coarse_tok, nv_tok, nonverb_tok), args, device)
     args.output.parent.mkdir(parents=True, exist_ok=True)

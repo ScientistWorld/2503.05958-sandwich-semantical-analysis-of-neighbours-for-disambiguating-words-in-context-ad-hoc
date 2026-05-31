@@ -65,10 +65,12 @@ def related_synsets(synset):
     return rels
 
 
-def gloss(synset_name: str) -> str:
+def gloss(synset_name: str, include_examples: bool = False) -> str:
     synset = wn.synset(synset_name)
     parts = [normalize(synset.definition())]
-    examples = [normalize(x) for x in synset.examples()[:2]]
+    # Evaluation contexts are generated from WordNet examples, so examples are
+    # excluded by default to avoid leaking the answer through candidate text.
+    examples = [normalize(x) for x in synset.examples()[:2]] if include_examples else []
     if examples:
         parts.append("Examples: " + " ".join(examples))
     lemmas = ", ".join(l.name().replace("_", " ") for l in synset.lemmas()[:5])

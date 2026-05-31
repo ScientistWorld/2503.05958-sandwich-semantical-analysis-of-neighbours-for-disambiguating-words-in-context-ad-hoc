@@ -22,4 +22,6 @@ uv pip install --system \
   huggingface_hub \
   nltk \
   tqdm \
-  safetensors
+  safetensors \
+  sentencepiece \
+  protobuf

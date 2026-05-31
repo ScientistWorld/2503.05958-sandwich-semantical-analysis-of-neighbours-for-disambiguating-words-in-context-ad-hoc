@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Estimated download size: ~450 MB if nothing is cached.
-# Disk usage after extraction: ~1.4 GB, dominated by bert-base-uncased.
+# Estimated download size: ~900 MB if nothing is cached.
+# Disk usage after extraction: ~2.5 GB, dominated by transformer weights.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -34,3 +34,29 @@ snapshot_download(
 )
 PY
 fi
+
+fetch_hf_model() {
+  local repo="$1"
+  local out="$2"
+  if [ ! -e "$out/config.json" ]; then
+    python - <<PY
+from huggingface_hub import snapshot_download
+snapshot_download(
+    "$repo",
+    local_dir="$out",
+    local_dir_use_symlinks=False,
+    allow_patterns=[
+        "config.json",
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "spm.model",
+        "model.safetensors",
+        "pytorch_model.bin",
+    ],
+)
+PY
+  fi
+}
+
+fetch_hf_model microsoft/deberta-v3-xsmall data/downloads/deberta-v3-xsmall
+fetch_hf_model microsoft/deberta-v3-small data/downloads/deberta-v3-small

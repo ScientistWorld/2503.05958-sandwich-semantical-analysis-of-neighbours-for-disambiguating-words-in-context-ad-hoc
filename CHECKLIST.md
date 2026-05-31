@@ -37,9 +37,13 @@ Check off items as you complete them. Order doesn't matter — work however make
 
 ## Milestones
 - [x] `method_runs` — executes end-to-end without errors
-- [x] `core_claim` — minimum experiment supports central claim
+- [ ] `core_claim` — minimum experiment supports central claim
 - [ ] `core_claim_plus` — additional settings
 - [ ] `secondary_claims`
 - [ ] `majority`
 - [ ] `near_complete`
 - [ ] `full`
+- [x] Audit previous scores for leakage and reproduction-integrity issues
+- [x] Remove WordNet example leakage from candidate glosses
+- [x] Download DeBERTa-v3-xsmall and DeBERTa-v3-small for compute-node offline use
+- [ ] Run leakage-free DeBERTa SANDWiCH job

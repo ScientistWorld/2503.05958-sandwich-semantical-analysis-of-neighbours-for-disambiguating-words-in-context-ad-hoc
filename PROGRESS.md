@@ -5,6 +5,8 @@
 - Paper analyzed. Core method is SANDWiCH: coarse candidate retrieval, separable semantic neighborhoods, POS-separated cross-encoders, and confidence-weighted class scoring.
 - Implemented data generation, baseline prediction, method training/inference, and method-agnostic evaluation scripts.
 - Downloaded NLTK WordNet/OMW data and linked the cached `bert-base-uncased` model into `data/downloads/`.
+- Downloaded DeBERTa-v3-xsmall and DeBERTa-v3-small into `data/downloads/` for a closer scaled reproduction of the paper's retrieval and class-encoder setup.
+- Removed WordNet example sentences from candidate gloss text to avoid leaking evaluation contexts through the definitions.
 - Job `74e84464-9b4` completed the baseline and SANDWiCH prediction pipeline on the 200-instance WordNet-example benchmark. The job exited nonzero only because validation rejected an undeclared duplicate metric, which has been fixed.
 - `python validate.py --compare` now passes locally on regenerated scores.
 - CPU validation job `26274893-483` exited 0 after rerunning `scripts/evaluate.sh` and `python validate.py --compare` in the scheduler environment.
@@ -12,17 +14,17 @@
 
 ## Results
 
-- Current milestone: `core_claim`.
+- Current milestone: `method_runs`.
 - Reproduced WordNet substitute experiment:
   - `sandwich_wordnet`: `f1_all` 92.5, `f1_nouns` 93.878, `f1_verbs` 95.918, `coverage` 100.0, `param_count_M` 330.0.
 - Diagnostic WordNet-substitute baseline retained outside the paper-comparison contract:
   - `mfs_wordnet`: `f1_all` 12.5, `f1_nouns` 10.204, `f1_verbs` 8.163, `coverage` 100.0.
 - Paper reference for Table 1 core comparison: MFS 65.5 `f1_all`; SANDWiCH 89.0 `f1_all`.
-- The reproduced numbers are not expected to match exactly because this gym uses a public WordNet-example substitute rather than SemCor/Raganato+BabelNet, but the method beats the non-trivial MFS baseline by 80.0 absolute `f1_all` points while preserving 100.0 coverage.
+- The previous reproduced numbers are not yet sufficient for `core_claim` because they were produced before removing WordNet example leakage from candidate glosses. A new GPU job will regenerate data, baseline, method outputs, and scores with the leakage fix and DeBERTa backbones.
 
 ## Remaining
 
-- Core-claim reproduction is complete and packaged.
+- Run the leakage-free DeBERTa-v3 job and compare against the MFS diagnostic. If the SANDWiCH method still substantially beats the non-trivial baseline with full coverage, update to `core_claim`.
 - Higher milestones would require adding more settings: larger WordNet split, SemCor/Raganato data if public access is prepared, or more paper baselines/backbones.
 
 ## Issues
@@ -37,9 +39,12 @@
 - Job `74e84464-9b4` completed method training and inference, then failed in `validate.py --compare` because `eval/evaluate.py` emitted an undeclared `accuracy` metric. Removed that duplicate metric so `scores.json` mirrors `reference.json`.
 - Job `26274893-483` validated the fixed scoring schema successfully. The absolute scheduler log path was not mounted in this shell, but the system reported exit code 0 and the validated `scores.json` is present in the workspace.
 - Post-reproducer validation initially failed because `scores.json` compared the substitute-benchmark MFS diagnostic against the paper's real-benchmark MFS number. Moved that diagnostic to `scoring/baseline_scores.json`; `python validate.py --post-reproducer` now passes.
+- Reproduction integrity audit found likely leakage from WordNet examples in candidate glosses. Fixed `data.sandwich_data.gloss()` so definitions and lemmas remain but examples are excluded by default.
+- Local login-node smoke tests are unreliable after package installation exposed corrupted/null-byte files in the system Python environment. The next validation will run inside the scheduler-managed container overlay.
 
 ## Deviations from Paper
 
 - Paper used BabelNet 5.0; this reproduction uses WordNet because BabelNet dumps and derived graph products are license-gated. The SANDWiCH graph-neighborhood procedure is preserved.
 - Paper used SemCor plus Raganato et al. data; this first job uses WordNet example sentences to create a public, redistributable scaled benchmark.
 - Paper's main backbone is DeBERTa-v3-small; this first run uses cached `bert-base-uncased`, a backbone family included in the paper's backbone comparison, to avoid a new model download before the first smoke run.
+- The next run uses DeBERTa-v3-xsmall for coarse retrieval and DeBERTa-v3-small for POS-separated class encoders, matching the paper's backbone roles more closely.
