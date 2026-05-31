@@ -18,7 +18,7 @@ python -m eval.evaluate \
   --sandwich outputs/sandwich_predictions.jsonl \
   --mfs outputs/mfs_predictions.jsonl \
   --metadata outputs/method_metadata.json \
-  --experiment-name wordnet_pos_separation_ablation \
+  --experiment-name wordnet_component_ablation \
   --method-name sandwich_wordnet \
   --out tmp/ablation_full_scores.json
 python -m method.sandwich \
@@ -40,7 +40,7 @@ python -m eval.evaluate \
   --sandwich outputs/ablation_no_pos/sandwich_predictions.jsonl \
   --mfs outputs/mfs_predictions.jsonl \
   --metadata outputs/ablation_no_pos/method_metadata.json \
-  --experiment-name wordnet_pos_separation_ablation \
+  --experiment-name wordnet_component_ablation \
   --method-name sandwich_no_pos_wordnet \
   --out tmp/ablation_no_pos_scores.json
 

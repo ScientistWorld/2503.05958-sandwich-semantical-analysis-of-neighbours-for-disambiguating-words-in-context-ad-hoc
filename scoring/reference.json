@@ -68,8 +68,8 @@
         }
       }
     },
-    "wordnet_pos_separation_ablation": {
-      "description": "Ablation adapted from Table 3: full SANDWiCH compared with a variant that removes POS-separated class encoders.",
+    "wordnet_component_ablation": {
+      "description": "Ablation adapted from Table 3: complete system compared with a reduced variant on the same WSD task.",
       "weight": 0.25,
       "primary_metric": "f1_all",
       "metrics": {

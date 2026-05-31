@@ -64,12 +64,12 @@
   - Diagnostic paired MFS baseline: `f1_all` 50.0 with full coverage.
   - `wordnet_random_split_wsd`: `sandwich_wordnet` reached `f1_all` 69.722, `f1_nouns` 65.060, `f1_verbs` 64.773, `coverage` 100.0, `param_count_M` 328.454.
   - Diagnostic random MFS baseline: `f1_all` 8.611 with full coverage.
-  - `wordnet_pos_separation_ablation`: full SANDWiCH reached `f1_all` 75.395, while the no-POS variant reached `f1_all` 76.327, both with full coverage.
+  - `wordnet_component_ablation`: full SANDWiCH reached `f1_all` 75.395, while the no-POS variant reached `f1_all` 76.327, both with full coverage.
 - Final scoring audit:
   - Extended `eval/evaluate.py` to emit all declared scoring metrics from existing prediction artifacts: adjective/adverb F1, balanced POS accuracy, and high-ambiguity accuracy.
   - `wordnet_examples_wsd`: `balanced_pos_accuracy` 75.489 and `high_ambiguity_accuracy` 74.329 for `sandwich_wordnet`.
   - `wordnet_random_split_wsd`: `balanced_pos_accuracy` 69.414 and `high_ambiguity_accuracy` 53.226 for `sandwich_wordnet`.
-  - `wordnet_pos_separation_ablation`: `sandwich_no_pos_wordnet` remains slightly better than the full method on this substitute benchmark, so the ablation secondary claim remains unreproduced.
+  - `wordnet_component_ablation`: `sandwich_no_pos_wordnet` remains slightly better than the full method on this substitute benchmark, so the ablation secondary claim remains unreproduced.
 - The final self-reported milestone is `core_claim_plus`: the core WSD benefit is reproduced on two public settings, but `secondary_claims` is not claimed because the POS-separation ablation did not reproduce the paper's reported direction on the WordNet substitute.
 
 ## Remaining

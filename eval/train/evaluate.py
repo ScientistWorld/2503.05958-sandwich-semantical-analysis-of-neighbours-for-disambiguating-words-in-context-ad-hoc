@@ -13,7 +13,7 @@ SLICE = "train"
 EXPERIMENTS = {
     "wordnet_examples_wsd",
     "wordnet_random_split_wsd",
-    "wordnet_pos_separation_ablation",
+    "wordnet_component_ablation",
 }
 EXCLUDED_STEMS = {"mfs", "no_sandwich"}
 
@@ -143,7 +143,7 @@ def discover_artifacts(outputs_dir: Path) -> list[Artifact]:
     )
     add_artifact(
         artifacts,
-        "wordnet_pos_separation_ablation",
+        "wordnet_component_ablation",
         "sandwich_wordnet",
         outputs_dir / "sandwich_predictions.jsonl",
         outputs_dir,
@@ -157,7 +157,7 @@ def discover_artifacts(outputs_dir: Path) -> list[Artifact]:
     )
     add_artifact(
         artifacts,
-        "wordnet_pos_separation_ablation",
+        "wordnet_component_ablation",
         "sandwich_no_pos_wordnet",
         outputs_dir / "ablation_no_pos" / "sandwich_predictions.jsonl",
         outputs_dir,

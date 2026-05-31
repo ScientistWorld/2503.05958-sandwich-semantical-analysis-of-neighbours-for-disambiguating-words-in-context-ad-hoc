@@ -16,7 +16,7 @@
         }
       }
     },
-    "wordnet_pos_separation_ablation": {
+    "wordnet_component_ablation": {
       "results": {
         "sandwich_no_pos_wordnet": {
           "f1_all": 76.63817663817663,

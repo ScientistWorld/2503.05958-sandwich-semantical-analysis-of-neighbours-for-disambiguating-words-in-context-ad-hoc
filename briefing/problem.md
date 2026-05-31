@@ -8,6 +8,6 @@ This reproduction uses an accessible English benchmark built from WordNet exampl
 - the lemma and part of speech;
 - the gold WordNet synset;
 - all WordNet candidate synsets for that lemma and part of speech;
-- a method-agnostic semantic-neighborhood map for each candidate.
+- auxiliary lexical-resource metadata for candidate senses, when available.
 
 The problem remains non-trivial because every evaluated lemma has at least two candidate senses and the baseline must choose among the same candidate inventory.

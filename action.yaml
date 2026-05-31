@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Reached core_claim_plus: SANDWiCH runs on two public WordNet WSD settings, artifact-based evaluation passes, and all declared scoring metrics are populated."
+notes: "Final verification passed: method-agnostic docs tightened, full artifact-based evaluation validates, and core_claim_plus remains justified."
