@@ -2,7 +2,7 @@
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
 action: submit
-gpus: 1
+gpus: 0
 test: true
-milestone: none
-notes: "Fixed failed job 9b420931-c9c: method now loads local NLTK WordNet data before building gloss pairs. Baseline already ran with f1_all=12.5; resubmit to train SANDWiCH, evaluate, and validate."
+milestone: core_claim
+notes: "Job 74e84464-9b4 produced baseline and SANDWiCH predictions supporting the core claim. This CPU job reruns evaluation and validate.py after fixing the scores.json metric schema."
