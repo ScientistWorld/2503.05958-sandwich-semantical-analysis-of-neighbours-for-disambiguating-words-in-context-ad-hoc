@@ -1,6 +1,9 @@
 # Targets
 
-Optimize `wordnet_examples_wsd`.
+Optimize `wordnet_examples_wsd`. The authoritative reproduced score is
+`scoring/scores.json`; `scoring/baseline_scores.json` is a diagnostic for the
+public WordNet substitute and should not be compared directly to the paper's
+SemCor/Raganato baseline number.
 
 Primary benefit metric:
 

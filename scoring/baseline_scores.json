@@ -1,0 +1,15 @@
+{
+  "experiments": {
+    "wordnet_examples_wsd": {
+      "results": {
+        "mfs_wordnet": {
+          "f1_all": 12.5,
+          "f1_nouns": 10.204081632653061,
+          "f1_verbs": 8.16326530612245,
+          "coverage": 100.0,
+          "param_count_M": 0.0
+        }
+      }
+    }
+  }
+}

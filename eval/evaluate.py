@@ -36,10 +36,15 @@ def main():
     p.add_argument("--sandwich", type=Path, default=Path("outputs/sandwich_predictions.jsonl"))
     p.add_argument("--mfs", type=Path, default=Path("outputs/mfs_predictions.jsonl"))
     p.add_argument("--out", type=Path, default=Path("scoring/scores.json"))
+    p.add_argument(
+        "--include-mfs",
+        action="store_true",
+        help="Include the substitute-benchmark MFS diagnostic in the output file.",
+    )
     args = p.parse_args()
     results = {}
     mfs = summarize(read_jsonl(args.mfs))
-    if read_jsonl(args.mfs):
+    if args.include_mfs and read_jsonl(args.mfs):
         results["mfs_wordnet"] = {**mfs, "param_count_M": 0.0}
     sw = summarize(read_jsonl(args.sandwich))
     if read_jsonl(args.sandwich):

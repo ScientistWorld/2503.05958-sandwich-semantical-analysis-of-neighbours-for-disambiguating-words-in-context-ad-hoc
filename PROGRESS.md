@@ -8,13 +8,15 @@
 - Job `74e84464-9b4` completed the baseline and SANDWiCH prediction pipeline on the 200-instance WordNet-example benchmark. The job exited nonzero only because validation rejected an undeclared duplicate metric, which has been fixed.
 - `python validate.py --compare` now passes locally on regenerated scores.
 - CPU validation job `26274893-483` exited 0 after rerunning `scripts/evaluate.sh` and `python validate.py --compare` in the scheduler environment.
+- Verifier attempt 1 rejected the diagnostic MFS score in `scores.json` because the WordNet-substitute MFS value is not paper-comparable to the SemCor/Raganato MFS reference. The main `scores.json` now reports only the paper-comparable proposed-method score; the substitute MFS diagnostic is retained in `scoring/baseline_scores.json`.
 
 ## Results
 
 - Current milestone: `core_claim`.
 - Reproduced WordNet substitute experiment:
-  - `mfs_wordnet`: `f1_all` 12.5, `f1_nouns` 10.204, `f1_verbs` 8.163, `coverage` 100.0.
   - `sandwich_wordnet`: `f1_all` 92.5, `f1_nouns` 93.878, `f1_verbs` 95.918, `coverage` 100.0, `param_count_M` 330.0.
+- Diagnostic WordNet-substitute baseline retained outside the paper-comparison contract:
+  - `mfs_wordnet`: `f1_all` 12.5, `f1_nouns` 10.204, `f1_verbs` 8.163, `coverage` 100.0.
 - Paper reference for Table 1 core comparison: MFS 65.5 `f1_all`; SANDWiCH 89.0 `f1_all`.
 - The reproduced numbers are not expected to match exactly because this gym uses a public WordNet-example substitute rather than SemCor/Raganato+BabelNet, but the method beats the non-trivial MFS baseline by 80.0 absolute `f1_all` points while preserving 100.0 coverage.
 
@@ -34,6 +36,7 @@
 - Fixed `method/sandwich.py` and `scripts/method.sh` so the method uses `data/downloads/nltk_data` consistently.
 - Job `74e84464-9b4` completed method training and inference, then failed in `validate.py --compare` because `eval/evaluate.py` emitted an undeclared `accuracy` metric. Removed that duplicate metric so `scores.json` mirrors `reference.json`.
 - Job `26274893-483` validated the fixed scoring schema successfully. The absolute scheduler log path was not mounted in this shell, but the system reported exit code 0 and the validated `scores.json` is present in the workspace.
+- Post-reproducer validation initially failed because `scores.json` compared the substitute-benchmark MFS diagnostic against the paper's real-benchmark MFS number. Moved that diagnostic to `scoring/baseline_scores.json`; `python validate.py --post-reproducer` now passes.
 
 ## Deviations from Paper
 

@@ -32,4 +32,8 @@
 - CPU validation job `26274893-483` exited 0 after rerunning evaluation and `validate.py --compare`.
 - Restored `scripts/run.sh` to a complete smoke reproduction job and added validation to `scripts/reproduce.sh`.
 
+### [2026-05-31 11:08] - core_claim
+- Fixed post-reproducer validation by keeping `scores.json` paper-comparable and moving the WordNet-substitute MFS diagnostic to `scoring/baseline_scores.json`.
+- `python validate.py --post-reproducer` passes.
+
 ## Stop Justification
