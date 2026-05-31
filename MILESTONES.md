@@ -51,4 +51,4 @@
 - `python validate.py --compare` passes with both scored experiments.
 
 ## Stop Justification
-- Completed at milestone `core_claim_plus`. Further progress would require additional paper sections such as multilingual XL-WSD, SemCor/Raganato if redistribution is prepared, or ablation studies.
+- Completed at milestone `core_claim_plus`.
