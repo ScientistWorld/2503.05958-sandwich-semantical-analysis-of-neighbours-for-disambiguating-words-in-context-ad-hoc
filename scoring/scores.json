@@ -3,9 +3,9 @@
     "wordnet_examples_wsd": {
       "results": {
         "sandwich_wordnet": {
-          "f1_all": 75.89670014347202,
-          "f1_nouns": 78.61111111111111,
-          "f1_verbs": 73.61111111111111,
+          "f1_all": 75.39454806312769,
+          "f1_nouns": 79.44444444444444,
+          "f1_verbs": 72.77777777777777,
           "coverage": 100.0,
           "param_count_M": 328.454
         }
@@ -14,9 +14,27 @@
     "wordnet_random_split_wsd": {
       "results": {
         "sandwich_wordnet": {
-          "f1_all": 66.38888888888889,
-          "f1_nouns": 69.87951807228916,
-          "f1_verbs": 60.22727272727273,
+          "f1_all": 69.72222222222223,
+          "f1_nouns": 65.06024096385542,
+          "f1_verbs": 64.77272727272727,
+          "coverage": 100.0,
+          "param_count_M": 328.454
+        }
+      }
+    },
+    "wordnet_pos_separation_ablation": {
+      "results": {
+        "sandwich_wordnet": {
+          "f1_all": 75.39454806312769,
+          "f1_nouns": 79.44444444444444,
+          "f1_verbs": 72.77777777777777,
+          "coverage": 100.0,
+          "param_count_M": 328.454
+        },
+        "sandwich_no_pos_wordnet": {
+          "f1_all": 76.3271162123386,
+          "f1_nouns": 77.22222222222223,
+          "f1_verbs": 77.22222222222223,
           "coverage": 100.0,
           "param_count_M": 328.454
         }
