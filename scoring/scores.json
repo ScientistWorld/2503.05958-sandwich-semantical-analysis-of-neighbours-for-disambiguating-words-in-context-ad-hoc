@@ -3,11 +3,11 @@
     "wordnet_examples_wsd": {
       "results": {
         "sandwich_wordnet": {
-          "f1_all": 30.91822094691535,
-          "f1_nouns": 23.055555555555557,
-          "f1_verbs": 24.166666666666668,
+          "f1_all": 74.39024390243902,
+          "f1_nouns": 78.33333333333333,
+          "f1_verbs": 68.61111111111111,
           "coverage": 100.0,
-          "param_count_M": 110.0
+          "param_count_M": 328.454
         }
       }
     }
