@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: none**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -21,5 +21,11 @@
 - Reviewed failed job `9b420931-c9c`.
 - Baseline evaluation ran; method training failed on missing NLTK path.
 - Patched method runtime to load the local downloaded NLTK data before scoring glosses.
+
+### [2026-05-31 10:50] - core_claim
+- Reviewed job `74e84464-9b4`: baseline and SANDWiCH predictions were produced for 200 WordNet-example WSD instances.
+- Fixed the evaluator schema after the job failed only because it wrote an undeclared duplicate `accuracy` metric.
+- Regenerated `scoring/scores.json` and validated it with `python validate.py --compare`.
+- Reproduced the core claim on the public WordNet substitute: SANDWiCH scored 92.5 `f1_all` versus 12.5 for MFS, with 100.0 coverage.
 
 ## Stop Justification

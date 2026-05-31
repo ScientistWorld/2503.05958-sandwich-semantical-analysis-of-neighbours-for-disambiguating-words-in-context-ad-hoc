@@ -5,16 +5,22 @@
 - Paper analyzed. Core method is SANDWiCH: coarse candidate retrieval, separable semantic neighborhoods, POS-separated cross-encoders, and confidence-weighted class scoring.
 - Implemented data generation, baseline prediction, method training/inference, and method-agnostic evaluation scripts.
 - Downloaded NLTK WordNet/OMW data and linked the cached `bert-base-uncased` model into `data/downloads/`.
+- Job `74e84464-9b4` completed the baseline and SANDWiCH prediction pipeline on the 200-instance WordNet-example benchmark. The job exited nonzero only because validation rejected an undeclared duplicate metric, which has been fixed.
+- `python validate.py --compare` now passes locally on regenerated scores.
 
 ## Results
 
-- No reproduced scores yet. A GPU job is being submitted to train and evaluate the implemented method.
-- Continuation audit on 2026-05-31 found no `scoring/scores.json`, so no milestone above `none` is justified yet. The next submitted job must produce real baseline and SANDWiCH predictions.
+- Current milestone: `core_claim`.
+- Reproduced WordNet substitute experiment:
+  - `mfs_wordnet`: `f1_all` 12.5, `f1_nouns` 10.204, `f1_verbs` 8.163, `coverage` 100.0.
+  - `sandwich_wordnet`: `f1_all` 92.5, `f1_nouns` 93.878, `f1_verbs` 95.918, `coverage` 100.0, `param_count_M` 330.0.
+- Paper reference for Table 1 core comparison: MFS 65.5 `f1_all`; SANDWiCH 89.0 `f1_all`.
+- The reproduced numbers are not expected to match exactly because this gym uses a public WordNet-example substitute rather than SemCor/Raganato+BabelNet, but the method beats the non-trivial MFS baseline by 80.0 absolute `f1_all` points while preserving 100.0 coverage.
 
 ## Remaining
 
-- Run the first end-to-end job.
-- Inspect `scoring/scores.json`; if SANDWiCH does not beat the MFS baseline, debug data balance, training scale, or hyperparameters and resubmit.
+- Submit a CPU validation job to confirm the fixed scoring schema in the scheduler environment.
+- Higher milestones would require adding more settings: larger WordNet split, SemCor/Raganato data if public access is prepared, or more paper baselines/backbones.
 
 ## Issues
 
@@ -25,6 +31,7 @@
 - Fixed the generator to bucket adjective satellites with adjectives and added a defensive baseline fallback for malformed records.
 - Job `9b420931-c9c` reached baseline evaluation and produced an MFS `f1_all` of 12.5 on the generated split, confirming the task is non-trivial. It then failed when method training tried to call WordNet without the local NLTK data path.
 - Fixed `method/sandwich.py` and `scripts/method.sh` so the method uses `data/downloads/nltk_data` consistently.
+- Job `74e84464-9b4` completed method training and inference, then failed in `validate.py --compare` because `eval/evaluate.py` emitted an undeclared `accuracy` metric. Removed that duplicate metric so `scores.json` mirrors `reference.json`.
 
 ## Deviations from Paper
 

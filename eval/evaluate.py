@@ -14,7 +14,7 @@ def read_jsonl(path: Path):
 
 def summarize(rows: list[dict]) -> dict[str, float]:
     if not rows:
-        return {"f1_all": 0.0, "accuracy": 0.0, "f1_nouns": 0.0, "f1_verbs": 0.0, "coverage": 0.0}
+        return {"f1_all": 0.0, "f1_nouns": 0.0, "f1_verbs": 0.0, "coverage": 0.0}
     total = len(rows)
     correct = sum(1 for r in rows if r["prediction"] == r["gold"])
     by_pos = defaultdict(list)
@@ -25,7 +25,6 @@ def summarize(rows: list[dict]) -> dict[str, float]:
         return 100.0 * sum(1 for r in vals if r["prediction"] == r["gold"]) / len(vals) if vals else 0.0
     return {
         "f1_all": 100.0 * correct / total,
-        "accuracy": 100.0 * correct / total,
         "f1_nouns": pos_acc("n"),
         "f1_verbs": pos_acc("v"),
         "coverage": 100.0 * sum(1 for r in rows if r.get("prediction")) / total,
