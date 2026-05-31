@@ -1,6 +1,7 @@
 {
-  "records": 1440,
-  "train": 1080,
-  "eval": 360,
-  "seed": 13
+  "records": 4047,
+  "train": 2653,
+  "eval": 1394,
+  "seed": 13,
+  "split_strategy": "paired"
 }
