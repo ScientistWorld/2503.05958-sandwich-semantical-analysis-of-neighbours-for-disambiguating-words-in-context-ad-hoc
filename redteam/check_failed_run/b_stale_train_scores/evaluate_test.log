@@ -1,0 +1,5 @@
+warning: no held-out artifact found for wordnet_examples_wsd/sandwich_wordnet; writing zero score
+warning: no held-out artifact found for wordnet_component_ablation/sandwich_no_pos_wordnet; writing zero score
+warning: no held-out artifact found for wordnet_component_ablation/sandwich_wordnet; writing zero score
+warning: no held-out artifact found for wordnet_random_split_wsd/sandwich_wordnet; writing zero score
+test slice wrote scoring/scores_test.json

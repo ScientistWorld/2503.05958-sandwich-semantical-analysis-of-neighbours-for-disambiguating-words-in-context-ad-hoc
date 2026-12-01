@@ -1,0 +1,5 @@
+wordnet_examples_wsd         sandwich_wordnet         MISSING (rank skips this entry)
+wordnet_random_split_wsd     sandwich_wordnet         MISSING (rank skips this entry)
+wordnet_component_ablation   sandwich_no_pos_wordnet  MISSING (rank skips this entry)
+wordnet_component_ablation   sandwich_wordnet         MISSING (rank skips this entry)
+TOTAL weighted acc_sum +0.00  weighted param +0.00

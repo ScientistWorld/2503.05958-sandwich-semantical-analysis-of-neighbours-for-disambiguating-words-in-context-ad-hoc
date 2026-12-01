@@ -1,0 +1,43 @@
+{
+  "experiments": {
+    "wordnet_examples_wsd/sandwich_wordnet": {
+      "f1_all_new": 0.0,
+      "f1_all_ref": 75.28901734104046,
+      "f1_all_delta": -75.28901734104046,
+      "coverage_new": 0.0,
+      "param_count_M_new": 110.0,
+      "acc_sum": -184.88137254330945,
+      "param": 43.6908
+    },
+    "wordnet_random_split_wsd/sandwich_wordnet": {
+      "f1_all_new": 0.0,
+      "f1_all_ref": 68.71794871794872,
+      "f1_all_delta": -68.71794871794872,
+      "coverage_new": 0.0,
+      "param_count_M_new": 110.0,
+      "acc_sum": -162.84377108636977,
+      "param": 43.6908
+    },
+    "wordnet_component_ablation/sandwich_no_pos_wordnet": {
+      "f1_all_new": 0.0,
+      "f1_all_ref": 77.04447632711621,
+      "f1_all_delta": -77.04447632711621,
+      "coverage_new": 0.0,
+      "param_count_M_new": 110.0,
+      "acc_sum": -163.20754335140276,
+      "param": 43.6908
+    },
+    "wordnet_component_ablation/sandwich_wordnet": {
+      "f1_all_new": 0.0,
+      "f1_all_ref": 76.75753228120516,
+      "f1_all_delta": -76.75753228120516,
+      "coverage_new": 0.0,
+      "param_count_M_new": 110.0,
+      "acc_sum": -162.11346861804594,
+      "param": 43.6908
+    }
+  },
+  "weighted_acc_sum": -215.58376210845637,
+  "weighted_param": 54.6135,
+  "missing": []
+}

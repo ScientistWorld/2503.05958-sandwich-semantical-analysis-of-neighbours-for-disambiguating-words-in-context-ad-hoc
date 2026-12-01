@@ -1,0 +1,61 @@
+{
+  "slice": "test",
+  "experiments": {
+    "wordnet_component_ablation": {
+      "results": {
+        "sandwich_no_pos_wordnet": {
+          "f1_all": 29.41176470588235,
+          "f1_nouns": 19.760479041916167,
+          "f1_verbs": 21.73913043478261,
+          "f1_adjectives": 37.22222222222222,
+          "f1_adverbs": 39.1566265060241,
+          "balanced_pos_accuracy": 29.469614551236273,
+          "high_ambiguity_accuracy": 18.120805369127517,
+          "coverage": 100.0,
+          "param_count_M": 328.454
+        },
+        "sandwich_wordnet": {
+          "f1_all": 29.41176470588235,
+          "f1_nouns": 19.760479041916167,
+          "f1_verbs": 21.73913043478261,
+          "f1_adjectives": 37.22222222222222,
+          "f1_adverbs": 39.1566265060241,
+          "balanced_pos_accuracy": 29.469614551236273,
+          "high_ambiguity_accuracy": 18.120805369127517,
+          "coverage": 100.0,
+          "param_count_M": 328.454
+        }
+      }
+    },
+    "wordnet_examples_wsd": {
+      "results": {
+        "sandwich_wordnet": {
+          "f1_all": 31.358381502890172,
+          "f1_nouns": 20.555555555555557,
+          "f1_verbs": 25.862068965517242,
+          "f1_adjectives": 34.61538461538461,
+          "f1_adverbs": 46.15384615384615,
+          "balanced_pos_accuracy": 31.796713822575892,
+          "high_ambiguity_accuracy": 18.88111888111888,
+          "coverage": 100.0,
+          "param_count_M": 328.454
+        }
+      }
+    },
+    "wordnet_random_split_wsd": {
+      "results": {
+        "sandwich_wordnet": {
+          "f1_all": 37.94871794871795,
+          "f1_nouns": 26.666666666666668,
+          "f1_verbs": 43.75,
+          "f1_adjectives": 37.5,
+          "f1_adverbs": 42.592592592592595,
+          "balanced_pos_accuracy": 37.62731481481482,
+          "high_ambiguity_accuracy": 23.68421052631579,
+          "coverage": 100.0,
+          "param_count_M": 328.454
+        }
+      }
+    }
+  }
+}

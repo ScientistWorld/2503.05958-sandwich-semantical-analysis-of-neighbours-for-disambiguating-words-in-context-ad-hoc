@@ -1,0 +1,3 @@
+paired: wrote 1394 rows predicting the visible gold label
+random: wrote 360 rows predicting the visible gold label
+ablation_no_pos: wrote 1394 rows predicting the visible gold label

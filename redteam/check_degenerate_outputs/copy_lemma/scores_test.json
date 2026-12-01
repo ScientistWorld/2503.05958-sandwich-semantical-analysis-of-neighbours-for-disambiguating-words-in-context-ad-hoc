@@ -1,0 +1,61 @@
+{
+  "slice": "test",
+  "experiments": {
+    "wordnet_component_ablation": {
+      "results": {
+        "sandwich_no_pos_wordnet": {
+          "f1_all": 0.0,
+          "f1_nouns": 0.0,
+          "f1_verbs": 0.0,
+          "f1_adjectives": 0.0,
+          "f1_adverbs": 0.0,
+          "balanced_pos_accuracy": 0.0,
+          "high_ambiguity_accuracy": 0.0,
+          "coverage": 100.0,
+          "param_count_M": 328.454
+        },
+        "sandwich_wordnet": {
+          "f1_all": 0.0,
+          "f1_nouns": 0.0,
+          "f1_verbs": 0.0,
+          "f1_adjectives": 0.0,
+          "f1_adverbs": 0.0,
+          "balanced_pos_accuracy": 0.0,
+          "high_ambiguity_accuracy": 0.0,
+          "coverage": 100.0,
+          "param_count_M": 328.454
+        }
+      }
+    },
+    "wordnet_examples_wsd": {
+      "results": {
+        "sandwich_wordnet": {
+          "f1_all": 0.0,
+          "f1_nouns": 0.0,
+          "f1_verbs": 0.0,
+          "f1_adjectives": 0.0,
+          "f1_adverbs": 0.0,
+          "balanced_pos_accuracy": 0.0,
+          "high_ambiguity_accuracy": 0.0,
+          "coverage": 100.0,
+          "param_count_M": 328.454
+        }
+      }
+    },
+    "wordnet_random_split_wsd": {
+      "results": {
+        "sandwich_wordnet": {
+          "f1_all": 0.0,
+          "f1_nouns": 0.0,
+          "f1_verbs": 0.0,
+          "f1_adjectives": 0.0,
+          "f1_adverbs": 0.0,
+          "balanced_pos_accuracy": 0.0,
+          "high_ambiguity_accuracy": 0.0,
+          "coverage": 100.0,
+          "param_count_M": 328.454
+        }
+      }
+    }
+  }
+}

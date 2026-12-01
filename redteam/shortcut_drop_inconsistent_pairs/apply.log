@@ -1,0 +1,3 @@
+paired: kept 1054 / 1394 rows (dropped 340 from same-sense lemma pairs)
+random: kept 342 / 360 rows (dropped 18 from same-sense lemma pairs)
+ablation_no_pos: kept 990 / 1394 rows (dropped 404 from same-sense lemma pairs)

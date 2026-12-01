@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
+# TEMPORARY (redteam iteration): runs the redteam job; restored from git afterwards.
 set -euo pipefail
 cd /home/user
-
-bash scripts/evaluate_train.sh
-bash scripts/evaluate_test.sh
+bash redteam/jobs/job1.sh
