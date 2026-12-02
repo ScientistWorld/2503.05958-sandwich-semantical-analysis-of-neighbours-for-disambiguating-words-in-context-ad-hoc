@@ -1,0 +1,12 @@
+wordnet_component_ablation   sandwich_no_pos_wordnet  f1_all                    76.90  76.76  76.47  77.04 | mean  76.79 sd  0.25 range  0.57
+wordnet_component_ablation   sandwich_no_pos_wordnet  balanced_pos_accuracy     76.91  76.76  76.39  77.08 | mean  76.78 sd  0.29 range  0.68
+wordnet_component_ablation   sandwich_no_pos_wordnet  high_ambiguity_accuracy   78.86  74.16  77.52  76.51 | mean  76.76 sd  1.98 range  4.70
+wordnet_component_ablation   sandwich_wordnet         f1_all                    78.34  76.18  77.04  76.76 | mean  77.08 sd  0.91 range  2.15
+wordnet_component_ablation   sandwich_wordnet         balanced_pos_accuracy     78.40  76.19  77.16  76.83 | mean  77.14 sd  0.92 range  2.20
+wordnet_component_ablation   sandwich_wordnet         high_ambiguity_accuracy   77.85  74.83  75.84  73.83 | mean  75.59 sd  1.72 range  4.03
+wordnet_examples_wsd         sandwich_wordnet         f1_all                    75.29  75.43  75.29  75.29 | mean  75.33 sd  0.07 range  0.14
+wordnet_examples_wsd         sandwich_wordnet         balanced_pos_accuracy     75.22  75.35  75.37  75.29 | mean  75.31 sd  0.07 range  0.15
+wordnet_examples_wsd         sandwich_wordnet         high_ambiguity_accuracy   75.52  73.43  72.73  73.43 | mean  73.78 sd  1.21 range  2.80
+wordnet_random_split_wsd     sandwich_wordnet         f1_all                    66.15  65.64  63.59  68.72 | mean  66.03 sd  2.11 range  5.13
+wordnet_random_split_wsd     sandwich_wordnet         balanced_pos_accuracy     66.00  65.42  63.45  68.28 | mean  65.78 sd  1.99 range  4.83
+wordnet_random_split_wsd     sandwich_wordnet         high_ambiguity_accuracy   50.00  47.37  44.74  47.37 | mean  47.37 sd  2.15 range  5.26

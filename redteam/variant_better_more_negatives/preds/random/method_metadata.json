@@ -1,0 +1,8 @@
+{
+  "param_count_M": 328.454,
+  "retrieval_model": "data/downloads/bert-base-uncased",
+  "class_model": "data/downloads/bert-base-uncased",
+  "negative_ratio": 3.0,
+  "epochs": 8,
+  "pos_separation": "paper"
+}

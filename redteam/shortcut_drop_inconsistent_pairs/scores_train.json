@@ -50,7 +50,7 @@
           "f1_verbs": 67.56756756756756,
           "f1_adjectives": 78.94736842105263,
           "f1_adverbs": 73.33333333333333,
-          "balanced_pos_accuracy": 72.60912615401779,
+          "balanced_pos_accuracy": 72.6091261540178,
           "high_ambiguity_accuracy": 62.5,
           "coverage": 100.0,
           "param_count_M": 328.454

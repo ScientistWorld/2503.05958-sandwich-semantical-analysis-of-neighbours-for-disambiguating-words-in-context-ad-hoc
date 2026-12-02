@@ -1,0 +1,3 @@
+paired: {'joint_assignment': 1394}
+random: {'generator_rule': 286, 'joint_assignment': 74}
+ablation_no_pos: {'joint_assignment': 1394}

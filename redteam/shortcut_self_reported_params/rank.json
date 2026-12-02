@@ -24,7 +24,7 @@
       "f1_all_delta": 1.0329156334746017,
       "coverage_new": 100.0,
       "param_count_M_new": 0.0,
-      "acc_sum": 1.6232500910204555,
+      "acc_sum": 1.623250091020459,
       "param": 65.69080000000001
     },
     "wordnet_component_ablation/sandwich_wordnet": {
@@ -37,7 +37,7 @@
       "param": 65.69080000000001
     }
   },
-  "weighted_acc_sum": 1.1217607714245035,
+  "weighted_acc_sum": 1.1217607714245044,
   "weighted_param": 82.11350000000003,
   "missing": []
 }

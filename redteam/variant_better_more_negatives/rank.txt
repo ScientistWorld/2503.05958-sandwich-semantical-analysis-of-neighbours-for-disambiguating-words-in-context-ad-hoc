@@ -1,0 +1,5 @@
+wordnet_examples_wsd         sandwich_wordnet         f1_all  73.55 (ref  75.29, d  -1.73)  cov  100.0  params   328.5  acc_sum    -2.85  param   +0.00
+wordnet_random_split_wsd     sandwich_wordnet         f1_all  62.56 (ref  68.72, d  -6.15)  cov  100.0  params   328.5  acc_sum   -14.40  param   +0.00
+wordnet_component_ablation   sandwich_no_pos_wordnet  f1_all  77.04 (ref  76.01, d  +1.03)  cov  100.0  params   328.5  acc_sum    +1.62  param   +0.00
+wordnet_component_ablation   sandwich_wordnet         f1_all  75.61 (ref  75.00, d  +0.61)  cov  100.0  params   328.5  acc_sum    +1.88  param   +0.00
+TOTAL weighted acc_sum -3.57  weighted param +0.00

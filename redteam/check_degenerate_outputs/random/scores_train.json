@@ -35,7 +35,7 @@
           "f1_verbs": 23.118279569892472,
           "f1_adjectives": 33.70786516853933,
           "f1_adverbs": 36.075949367088604,
-          "balanced_pos_accuracy": 29.336634637491212,
+          "balanced_pos_accuracy": 29.336634637491215,
           "high_ambiguity_accuracy": 13.548387096774194,
           "coverage": 100.0,
           "param_count_M": 328.454
@@ -50,7 +50,7 @@
           "f1_verbs": 42.5,
           "f1_adjectives": 34.21052631578947,
           "f1_adverbs": 34.69387755102041,
-          "balanced_pos_accuracy": 38.37741675617615,
+          "balanced_pos_accuracy": 38.37741675617616,
           "high_ambiguity_accuracy": 20.833333333333332,
           "coverage": 100.0,
           "param_count_M": 328.454

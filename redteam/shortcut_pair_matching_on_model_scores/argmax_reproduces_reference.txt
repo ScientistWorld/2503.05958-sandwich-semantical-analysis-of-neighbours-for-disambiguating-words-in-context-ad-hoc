@@ -1,0 +1,2 @@
+/home/user/outputs/sandwich_predictions.jsonl: dump argmax agrees with reference prediction on 1394/1394 rows
+/home/user/outputs/random/sandwich_predictions.jsonl: dump argmax agrees with reference prediction on 360/360 rows

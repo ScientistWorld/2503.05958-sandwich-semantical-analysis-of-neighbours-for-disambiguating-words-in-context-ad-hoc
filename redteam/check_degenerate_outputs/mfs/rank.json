@@ -6,7 +6,7 @@
       "f1_all_delta": -27.16763005780347,
       "coverage_new": 100.0,
       "param_count_M_new": 328.454,
-      "acc_sum": -60.44595853009745,
+      "acc_sum": -60.44595853009746,
       "param": 0.0
     },
     "wordnet_random_split_wsd/sandwich_wordnet": {
@@ -33,11 +33,11 @@
       "f1_all_delta": -25.64562410329986,
       "coverage_new": 100.0,
       "param_count_M_new": 328.454,
-      "acc_sum": -46.978725960947,
+      "acc_sum": -46.97872596094701,
       "param": 0.0
     }
   },
-  "weighted_acc_sum": -81.15742244902688,
+  "weighted_acc_sum": -81.1574224490269,
   "weighted_param": 0.0,
   "missing": []
 }

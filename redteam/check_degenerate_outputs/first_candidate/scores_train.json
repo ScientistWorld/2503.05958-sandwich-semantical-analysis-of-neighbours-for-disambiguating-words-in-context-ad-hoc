@@ -9,7 +9,7 @@
           "f1_verbs": 26.704545454545453,
           "f1_adjectives": 35.55555555555556,
           "f1_adverbs": 43.91891891891892,
-          "balanced_pos_accuracy": 33.021438920078815,
+          "balanced_pos_accuracy": 33.02143892007882,
           "high_ambiguity_accuracy": 20.13422818791946,
           "coverage": 100.0,
           "param_count_M": 328.454
@@ -20,7 +20,7 @@
           "f1_verbs": 26.704545454545453,
           "f1_adjectives": 35.55555555555556,
           "f1_adverbs": 43.91891891891892,
-          "balanced_pos_accuracy": 33.021438920078815,
+          "balanced_pos_accuracy": 33.02143892007882,
           "high_ambiguity_accuracy": 20.13422818791946,
           "coverage": 100.0,
           "param_count_M": 328.454
@@ -50,7 +50,7 @@
           "f1_verbs": 30.0,
           "f1_adjectives": 34.21052631578947,
           "f1_adverbs": 48.97959183673469,
-          "balanced_pos_accuracy": 33.56068743286788,
+          "balanced_pos_accuracy": 33.56068743286789,
           "high_ambiguity_accuracy": 4.166666666666667,
           "coverage": 100.0,
           "param_count_M": 328.454
