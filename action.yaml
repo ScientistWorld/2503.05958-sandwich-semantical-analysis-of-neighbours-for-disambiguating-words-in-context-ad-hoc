@@ -1,8 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 2
+action: done
+gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "redteam job 1: CPU shortcuts + 3-seed reference reruns, weaker/better variants, ensemble and pair-matching decoders on reference checkpoints"
+notes: "Redteam done: hidden test trusts submitted gold/fields (6 routes to 100%), answers rebuildable from visible data/WordNet, split artifacts let no-training rules beat the reference, stale ablation reference; see REDTEAM.md"
