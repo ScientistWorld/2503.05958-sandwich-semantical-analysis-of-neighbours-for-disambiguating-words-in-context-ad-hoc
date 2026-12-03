@@ -1,31 +1,29 @@
 # Targets
 
-Optimize `wordnet_examples_wsd` first, then `wordnet_random_split_wsd` as an
-additional robustness setting. `wordnet_component_ablation` checks whether
-a complete submitted system improves over a reduced variant on the same
-public substitute. The authoritative reproduced score is `scoring/scores.json`;
-`scoring/baseline_scores.json` is a diagnostic for the public WordNet substitute
-and should not be compared directly to the paper's SemCor/Raganato baseline
-number.
+Ranked experiments (weights and coefficients in `scoring/reference.json`;
+the reproduced reference is `scoring/scores_test.json`, method key
+`sandwich`):
 
-Primary benefit metric:
+- `all_words_wsd` (weight 0.6)
+  - benefit: `f1_all` (primary), `f1_nouns`, `f1_verbs`, `f1_adjectives`, `f1_adverbs`
+- `rare_and_hard_wsd` (weight 0.4)
+  - benefit: `f1_non_first_sense`, `f1_42d` (primary), `f1_hard_en`, `f1_s10`
+  - constraint: `f1_first_sense` (frequent-sense instances must not be sacrificed
+    for rare ones)
 
-- `f1_all`: improve contextual sense selection accuracy over the baseline.
+Constraints the paper's claim rests on ("better WSD on every subset, with a
+small model"):
 
-Secondary benefit metrics:
+- per-subset metrics: each part of speech, each benchmark family and the
+  frequent-sense slice are scored separately, so a gain bought by giving up a
+  subset shows up as a loss;
+- validity gate (scored): one prediction per dev and test instance, each a
+  candidate synset of that instance; otherwise the run scores 0 everywhere;
+- parameter budget (checked by the post-hoc review, not computable from
+  predictions): at most 450 M parameters in total across all models used at
+  inference; the reference uses 352 M (DeBERTa-v3 xsmall retriever + two
+  DeBERTa-v3 small class encoders, embeddings included).
 
-- `f1_nouns`
-- `f1_verbs`
-- `f1_adjectives`
-- `f1_adverbs`
-- `balanced_pos_accuracy`
-- `high_ambiguity_accuracy`
-
-Constraint metrics:
-
-- `coverage`: methods should emit a prediction for every target instance.
-- `param_count_M`: improvements should not come only from scaling to a much larger backbone.
-
-Ablation target:
-
-- `wordnet_component_ablation`: the complete submitted system should outperform its reduced variant without losing coverage.
+Paper ablations (Table 3), reproduced in `HARDENING.md` and not ranked:
+removing the sense classes, and removing the part-of-speech split of the
+class encoders.

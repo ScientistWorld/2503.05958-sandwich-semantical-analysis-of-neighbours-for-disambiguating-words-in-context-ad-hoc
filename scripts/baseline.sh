@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
+# Most-frequent-sense baseline (SemCor counts, WordNet first-sense back-off).
+# Usage: scripts/baseline.sh [out-dir]   (default outputs/mfs_semcor)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-python -m baseline.mfs --train data/processed/train.jsonl --eval data/processed/eval.jsonl --output outputs/mfs_predictions.jsonl
-python -m eval.evaluate \
-  --mfs outputs/mfs_predictions.jsonl \
-  --sandwich outputs/no_sandwich_predictions.jsonl \
-  --include-mfs \
-  --out scoring/baseline_scores.json
+[ -s data/downloads/semcor_train.jsonl ] || python -m data.prepare_semcor
+python -m baseline.mfs --out-dir "${1:-outputs/mfs_semcor}"

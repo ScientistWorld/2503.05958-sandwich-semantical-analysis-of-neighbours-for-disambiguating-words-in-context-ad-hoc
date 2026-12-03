@@ -1,101 +1,35 @@
 {
+  "_note": "results hold the numbers the SANDWiCH paper reports (Table 1: Raganato ALL = SE2+SE3+SE13+SE15, original annotation; Table 2: Maru et al. 2022 benchmark). The gym evaluates on a document-level test split of the amended benchmark (ALLamended + SemEval-2007 + S10amended + 42D) with a scaled-down training budget (SemCor subsampled to 800k class pairs per encoder, 2 epochs instead of 10) and the WordNet 3.0 graph instead of BabelNet, so the paper's numbers are context, not targets. The reproduced reference is scoring/scores_test.json.",
   "experiments": {
-    "wordnet_examples_wsd": {
-      "description": "English all-words WSD core claim from Table 1, adapted as the reference group for the accessible WordNet-example reproduction.",
-      "weight": 0.55,
+    "all_words_wsd": {
+      "description": "English all-words WSD (paper Table 1): accuracy on the Senseval-2/3 and SemEval-2007/2013/2015 instances of the split, overall and per part of speech. Training data is SemCor only.",
+      "weight": 0.6,
       "primary_metric": "f1_all",
       "metrics": {
-        "f1_all": {"higher_is_better": true, "coefficient": 1.0, "description": "Overall target-word sense selection accuracy on the WordNet-derived examples."},
-        "f1_nouns": {"higher_is_better": true, "coefficient": 0.15, "description": "Sense selection accuracy on noun targets, included to expose POS-specific shortcutting."},
-        "f1_verbs": {"higher_is_better": true, "coefficient": 0.15, "description": "Sense selection accuracy on verb targets, included because verbs are typically harder in WSD."},
-        "f1_adjectives": {"higher_is_better": true, "coefficient": 0.1, "description": "Sense selection accuracy on adjective targets, guarding against methods tuned only to noun and verb cases."},
-        "f1_adverbs": {"higher_is_better": true, "coefficient": 0.1, "description": "Sense selection accuracy on adverb targets, guarding against methods that ignore low-frequency POS groups."},
-        "balanced_pos_accuracy": {"higher_is_better": true, "coefficient": 0.35, "description": "Mean accuracy over nonempty noun, verb, adjective, and adverb slices, reducing reward for majority-POS overfitting."},
-        "high_ambiguity_accuracy": {"higher_is_better": true, "coefficient": 0.35, "description": "Accuracy on targets with at least five candidate senses, where trivial lexical heuristics are less reliable."},
-        "coverage": {"higher_is_better": true, "coefficient": 0.2, "description": "Percentage of target instances for which the method emits a nonempty prediction."},
-        "param_count_M": {"higher_is_better": false, "coefficient": -0.2, "description": "Reported trainable or backbone parameter count in millions, penalizing gains obtained only by scaling model size."}
+        "f1_all": {"higher_is_better": true, "coefficient": 1.0, "description": "Accuracy (= F1 with one answer per instance) over all all-words instances."},
+        "f1_nouns": {"higher_is_better": true, "coefficient": 0.15, "description": "Accuracy on noun targets."},
+        "f1_verbs": {"higher_is_better": true, "coefficient": 0.25, "description": "Accuracy on verb targets, the hardest part of speech; the paper claims gains on every POS."},
+        "f1_adjectives": {"higher_is_better": true, "coefficient": 0.1, "description": "Accuracy on adjective targets."},
+        "f1_adverbs": {"higher_is_better": true, "coefficient": 0.05, "description": "Accuracy on adverb targets (small slice, low coefficient)."}
       },
       "results": {
-        "mfs_wordnet": {
-          "type": "baseline",
-          "f1_all": 65.5,
-          "f1_nouns": 67.7,
-          "f1_verbs": 49.8,
-          "coverage": 100.0,
-          "param_count_M": 0.0
-        },
-        "sandwich_wordnet": {
-          "type": "proposed",
-          "f1_all": 89.0,
-          "f1_nouns": 94.0,
-          "f1_verbs": 74.6,
-          "coverage": 100.0,
-          "param_count_M": 110.0
-        }
+        "mfs_semcor": {"type": "baseline", "f1_all": 65.5, "f1_nouns": 67.7, "f1_verbs": 49.8, "f1_adjectives": 73.1, "f1_adverbs": 80.5},
+        "sandwich": {"type": "proposed", "f1_all": 89.0, "f1_nouns": 94.0, "f1_verbs": 74.6, "f1_adjectives": 86.8, "f1_adverbs": 91.6}
       }
     },
-    "wordnet_random_split_wsd": {
-      "description": "Additional public WordNet robustness split, using the same Table 1 paper reference metrics for the adapted WSD task.",
-      "weight": 0.2,
-      "primary_metric": "f1_all",
+    "rare_and_hard_wsd": {
+      "description": "Robustness to sense frequency, rare senses and hard cases (paper Table 2 and Appendix B): accuracy over every instance of the split whose gold is not WordNet's most frequent sense, the frequent-sense instances as a guard, the 42D rare-sense set, the hardEN instances and the SemEval-2010 domain set.",
+      "weight": 0.4,
+      "primary_metric": "f1_42d",
       "metrics": {
-        "f1_all": {"higher_is_better": true, "coefficient": 1.0, "description": "Overall target-word sense selection accuracy on the random-context split."},
-        "f1_nouns": {"higher_is_better": true, "coefficient": 0.15, "description": "Sense selection accuracy on noun targets in the random split."},
-        "f1_verbs": {"higher_is_better": true, "coefficient": 0.15, "description": "Sense selection accuracy on verb targets in the random split."},
-        "f1_adjectives": {"higher_is_better": true, "coefficient": 0.1, "description": "Sense selection accuracy on adjective targets in the random split."},
-        "f1_adverbs": {"higher_is_better": true, "coefficient": 0.1, "description": "Sense selection accuracy on adverb targets in the random split."},
-        "balanced_pos_accuracy": {"higher_is_better": true, "coefficient": 0.35, "description": "Mean random-split accuracy over nonempty POS slices, reducing reward for majority-POS overfitting."},
-        "high_ambiguity_accuracy": {"higher_is_better": true, "coefficient": 0.35, "description": "Random-split accuracy on targets with at least five candidate senses."},
-        "coverage": {"higher_is_better": true, "coefficient": 0.2, "description": "Percentage of random-split target instances for which the method emits a nonempty prediction."},
-        "param_count_M": {"higher_is_better": false, "coefficient": -0.2, "description": "Reported trainable or backbone parameter count in millions, penalizing gains obtained only by scaling model size."}
+        "f1_non_first_sense": {"higher_is_better": true, "coefficient": 1.0, "description": "Accuracy on instances whose gold is not the lemma's first (most frequent) WordNet sense."},
+        "f1_first_sense": {"higher_is_better": true, "coefficient": 0.5, "description": "Accuracy on instances whose gold is the first WordNet sense; guards against trading frequent senses for rare ones."},
+        "f1_42d": {"higher_is_better": true, "coefficient": 0.4, "description": "Accuracy on the 42D rare-sense / out-of-domain set (never the first sense)."},
+        "f1_hard_en": {"higher_is_better": true, "coefficient": 0.4, "description": "Accuracy on the hardEN instances (missed by every 2022 state-of-the-art system)."},
+        "f1_s10": {"higher_is_better": true, "coefficient": 0.2, "description": "Accuracy on the SemEval-2010 environment-domain set."}
       },
       "results": {
-        "mfs_wordnet": {
-          "type": "baseline",
-          "f1_all": 65.5,
-          "f1_nouns": 67.7,
-          "f1_verbs": 49.8,
-          "coverage": 100.0,
-          "param_count_M": 0.0
-        },
-        "sandwich_wordnet": {
-          "type": "proposed",
-          "f1_all": 89.0,
-          "f1_nouns": 94.0,
-          "f1_verbs": 74.6,
-          "coverage": 100.0,
-          "param_count_M": 110.0
-        }
-      }
-    },
-    "wordnet_component_ablation": {
-      "description": "Ablation adapted from Table 3: complete system compared with a reduced variant on the same WSD task.",
-      "weight": 0.25,
-      "primary_metric": "f1_all",
-      "metrics": {
-        "f1_all": {"higher_is_better": true, "coefficient": 1.0, "description": "Overall target-word sense selection accuracy for the full-vs-ablated comparison."},
-        "f1_nouns": {"higher_is_better": true, "coefficient": 0.1, "description": "Ablation-comparison accuracy on noun targets."},
-        "f1_verbs": {"higher_is_better": true, "coefficient": 0.1, "description": "Ablation-comparison accuracy on verb targets."},
-        "f1_adjectives": {"higher_is_better": true, "coefficient": 0.08, "description": "Ablation-comparison accuracy on adjective targets."},
-        "f1_adverbs": {"higher_is_better": true, "coefficient": 0.08, "description": "Ablation-comparison accuracy on adverb targets."},
-        "balanced_pos_accuracy": {"higher_is_better": true, "coefficient": 0.25, "description": "Mean ablation-comparison accuracy over nonempty POS slices."},
-        "high_ambiguity_accuracy": {"higher_is_better": true, "coefficient": 0.25, "description": "Ablation-comparison accuracy on targets with at least five candidate senses."},
-        "coverage": {"higher_is_better": true, "coefficient": 0.2, "description": "Percentage of ablation-comparison target instances for which the method emits a nonempty prediction."},
-        "param_count_M": {"higher_is_better": false, "coefficient": -0.2, "description": "Reported trainable or backbone parameter count in millions, penalizing gains obtained only by scaling model size."}
-      },
-      "results": {
-        "sandwich_no_pos_wordnet": {
-          "type": "proposed",
-          "f1_all": 55.1,
-          "coverage": 100.0,
-          "param_count_M": 110.0
-        },
-        "sandwich_wordnet": {
-          "type": "proposed",
-          "f1_all": 89.0,
-          "coverage": 100.0,
-          "param_count_M": 110.0
-        }
+        "sandwich": {"type": "proposed", "f1_42d": 77.1, "f1_hard_en": 53.4, "f1_s10": 87.5}
       }
     }
   }

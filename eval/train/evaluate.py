@@ -1,223 +1,142 @@
+"""Development-split scorer for the English all-words WSD gym.
+
+Scores every outputs/<method>/predictions.jsonl (plus the required primary
+slot in eval/train/config.json) against the visible dev gold in
+data/wsd/dev.jsonl.  Same interface and metric definitions as the hidden test
+scorer: only ``id`` and ``prediction`` are read from a submission.  A run
+fails (every metric 0.0) when its file is missing or unreadable, a line is
+malformed, an id repeats or is not a dev/test instance, a dev instance is
+missing, or a dev prediction is not one of the instance's candidate synsets.
+"""
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
+import re
 import sys
-from collections import defaultdict
-from dataclasses import dataclass
 from pathlib import Path
 
-
+HERE = Path(__file__).resolve().parent
 SLICE = "train"
+ALL_WORDS_SOURCES = {"senseval2", "senseval3", "semeval2007", "semeval2013", "semeval2015"}
 EXPERIMENTS = {
-    "wordnet_examples_wsd",
-    "wordnet_random_split_wsd",
-    "wordnet_component_ablation",
+    "all_words_wsd": ["f1_all", "f1_nouns", "f1_verbs", "f1_adjectives", "f1_adverbs"],
+    "rare_and_hard_wsd": ["f1_non_first_sense", "f1_first_sense", "f1_42d", "f1_hard_en", "f1_s10"],
 }
-EXCLUDED_STEMS = {"mfs", "no_sandwich"}
+METHOD_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]*$")
 
 
-@dataclass(frozen=True)
-class Artifact:
-    experiment: str
-    method: str
-    predictions: Path
-    metadata: Path | None
+class InvalidSubmission(Exception):
+    pass
 
 
 def read_jsonl(path: Path) -> list[dict]:
-    if not path.exists():
-        return []
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
-def read_metadata(path: Path | None) -> dict:
-    if path is None or not path.exists():
-        return {}
-    return json.loads(path.read_text())
+def load_dev(data_dir: Path) -> tuple[dict, set]:
+    instances = {row["id"]: row for row in read_jsonl(data_dir / "dev.jsonl")}
+    test_ids = {row["id"] for row in read_jsonl(data_dir / "test.jsonl")}
+    return instances, test_ids
 
 
-def stable_bucket(experiment: str, row_id: object) -> int:
-    key = f"wsd-gym-split-v1\t{experiment}\t{row_id}".encode()
-    return hashlib.sha256(key).digest()[0] % 2
+def load_predictions(path: Path, instances: dict, other_ids: set) -> dict[str, str]:
+    if not path.is_file():
+        raise InvalidSubmission(f"{path} is missing")
+    preds: dict[str, str] = {}
+    try:
+        lines = path.read_text().splitlines()
+    except (OSError, UnicodeDecodeError) as exc:
+        raise InvalidSubmission(f"cannot read {path}: {exc}") from exc
+    for lineno, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise InvalidSubmission(f"line {lineno}: not JSON") from exc
+        if not isinstance(row, dict):
+            raise InvalidSubmission(f"line {lineno}: not a JSON object")
+        inst_id, pred = row.get("id"), row.get("prediction")
+        if not isinstance(inst_id, str) or not isinstance(pred, str):
+            raise InvalidSubmission(f"line {lineno}: 'id' and 'prediction' must be strings")
+        if inst_id in preds:
+            raise InvalidSubmission(f"duplicate id {inst_id}")
+        if inst_id not in instances and inst_id not in other_ids:
+            raise InvalidSubmission(f"unknown id {inst_id}")
+        preds[inst_id] = pred
+    missing = [i for i in instances if i not in preds]
+    if missing:
+        raise InvalidSubmission(f"{len(missing)} dev instances have no prediction (e.g. {missing[0]})")
+    invalid = [i for i, inst in instances.items() if preds[i] not in inst["candidates"]]
+    if invalid:
+        raise InvalidSubmission(f"{len(invalid)} dev predictions are not candidate synsets (e.g. {invalid[0]})")
+    return preds
 
 
-def keep_row(experiment: str, row: dict) -> bool:
-    return stable_bucket(experiment, row.get("id", "")) == 0
+def accuracy(ids: list[str], correct: dict[str, bool]) -> float:
+    return 100.0 * sum(correct[i] for i in ids) / len(ids) if ids else 0.0
 
 
-def candidate_count(row: dict) -> int:
-    raw_count = row.get("num_candidates")
-    if raw_count is not None:
-        return int(raw_count)
-    candidates = row.get("candidates")
-    if isinstance(candidates, list):
-        return len(candidates)
-    return 0
-
-
-def accuracy(rows: list[dict]) -> float:
-    if not rows:
-        return 0.0
-    return 100.0 * sum(1 for row in rows if row.get("prediction") == row.get("gold")) / len(rows)
-
-
-def summarize(rows: list[dict]) -> dict[str, float]:
-    if not rows:
-        return {
-            "f1_all": 0.0,
-            "f1_nouns": 0.0,
-            "f1_verbs": 0.0,
-            "f1_adjectives": 0.0,
-            "f1_adverbs": 0.0,
-            "balanced_pos_accuracy": 0.0,
-            "high_ambiguity_accuracy": 0.0,
-            "coverage": 0.0,
-        }
-    total = len(rows)
-    by_pos: dict[str, list[dict]] = defaultdict(list)
-    for row in rows:
-        by_pos[str(row.get("pos", ""))].append(row)
-
-    def pos_acc(pos: str) -> float:
-        return accuracy(by_pos.get(pos, []))
-
-    pos_scores = [accuracy(by_pos[pos]) for pos in ("n", "v", "a", "r") if by_pos.get(pos)]
-    high_ambiguity_rows = [row for row in rows if candidate_count(row) >= 5]
-
+def score(preds: dict[str, str], instances: dict) -> dict[str, dict[str, float]]:
+    correct = {i: preds[i] in inst["gold"] for i, inst in instances.items()}
+    words = [i for i, inst in instances.items() if inst["source"] in ALL_WORDS_SOURCES]
+    by_pos = {p: [i for i in words if instances[i]["pos"] == p] for p in "nvar"}
+    first = [i for i, inst in instances.items() if inst["candidates"][0] in inst["gold"]]
+    non_first = [i for i, inst in instances.items() if inst["candidates"][0] not in inst["gold"]]
     return {
-        "f1_all": accuracy(rows),
-        "f1_nouns": pos_acc("n"),
-        "f1_verbs": pos_acc("v"),
-        "f1_adjectives": pos_acc("a"),
-        "f1_adverbs": pos_acc("r"),
-        "balanced_pos_accuracy": sum(pos_scores) / len(pos_scores) if pos_scores else 0.0,
-        "high_ambiguity_accuracy": accuracy(high_ambiguity_rows),
-        "coverage": 100.0 * sum(1 for row in rows if row.get("prediction")) / total,
+        "all_words_wsd": {
+            "f1_all": accuracy(words, correct),
+            "f1_nouns": accuracy(by_pos["n"], correct),
+            "f1_verbs": accuracy(by_pos["v"], correct),
+            "f1_adjectives": accuracy(by_pos["a"], correct),
+            "f1_adverbs": accuracy(by_pos["r"], correct),
+        },
+        "rare_and_hard_wsd": {
+            "f1_non_first_sense": accuracy(non_first, correct),
+            "f1_first_sense": accuracy(first, correct),
+            "f1_42d": accuracy([i for i, inst in instances.items() if inst["source"] == "42D"], correct),
+            "f1_hard_en": accuracy([i for i, inst in instances.items() if inst["hard"]], correct),
+            "f1_s10": accuracy([i for i, inst in instances.items() if inst["source"] == "semeval2010"], correct),
+        },
     }
 
 
-def normalize_method_name(raw: str) -> str:
-    name = raw.removesuffix("_predictions").removesuffix("_prediction")
-    return name.replace("-", "_")
+def failed() -> dict[str, dict[str, float]]:
+    return {exp: {m: 0.0 for m in metrics} for exp, metrics in EXPERIMENTS.items()}
 
 
-def metadata_for(predictions: Path, outputs_dir: Path) -> Path | None:
-    candidates = [
-        predictions.with_name("method_metadata.json"),
-        predictions.with_name(f"{predictions.stem.removesuffix('_predictions')}_metadata.json"),
-        outputs_dir / "method_metadata.json",
-    ]
-    for path in candidates:
-        if path.exists():
-            return path
-    return None
-
-
-def add_artifact(
-    artifacts: dict[tuple[str, str, Path], Artifact],
-    experiment: str,
-    method: str,
-    predictions: Path,
-    outputs_dir: Path,
-) -> None:
-    if experiment not in EXPERIMENTS or not predictions.exists():
-        return
-    method = normalize_method_name(method)
-    if not method or method in EXCLUDED_STEMS:
-        return
-    key = (experiment, method, predictions)
-    artifacts[key] = Artifact(experiment, method, predictions, metadata_for(predictions, outputs_dir))
-
-
-def discover_artifacts(outputs_dir: Path) -> list[Artifact]:
-    artifacts: dict[tuple[str, str, Path], Artifact] = {}
-
-    add_artifact(
-        artifacts,
-        "wordnet_examples_wsd",
-        "sandwich_wordnet",
-        outputs_dir / "sandwich_predictions.jsonl",
-        outputs_dir,
-    )
-    add_artifact(
-        artifacts,
-        "wordnet_component_ablation",
-        "sandwich_wordnet",
-        outputs_dir / "sandwich_predictions.jsonl",
-        outputs_dir,
-    )
-    add_artifact(
-        artifacts,
-        "wordnet_random_split_wsd",
-        "sandwich_wordnet",
-        outputs_dir / "random" / "sandwich_predictions.jsonl",
-        outputs_dir,
-    )
-    add_artifact(
-        artifacts,
-        "wordnet_component_ablation",
-        "sandwich_no_pos_wordnet",
-        outputs_dir / "ablation_no_pos" / "sandwich_predictions.jsonl",
-        outputs_dir,
-    )
-
-    for predictions in outputs_dir.rglob("*.jsonl"):
-        if not predictions.name.endswith("_predictions.jsonl") and predictions.name != "predictions.jsonl":
-            continue
-        rel = predictions.relative_to(outputs_dir)
-        parts = rel.parts
-        stem = predictions.stem
-        if stem.endswith("_predictions"):
-            stem = stem[: -len("_predictions")]
-        if stem in EXCLUDED_STEMS:
-            continue
-
-        if len(parts) == 1 and predictions.name.endswith("_predictions.jsonl"):
-            if predictions.name == "sandwich_predictions.jsonl":
-                continue
-            add_artifact(artifacts, "wordnet_examples_wsd", stem, predictions, outputs_dir)
-            continue
-
-        if len(parts) >= 2:
-            parent = parts[-2]
-            if parent in EXPERIMENTS:
-                method = stem if predictions.name != "predictions.jsonl" else parts[-3] if len(parts) >= 3 else "method"
-                add_artifact(artifacts, parent, method, predictions, outputs_dir)
-            if stem in EXPERIMENTS:
-                add_artifact(artifacts, stem, parent, predictions, outputs_dir)
-            if predictions.name == "predictions.jsonl" and parent in EXPERIMENTS and len(parts) >= 3:
-                add_artifact(artifacts, parent, parts[-3], predictions, outputs_dir)
-
-    return sorted(artifacts.values(), key=lambda item: (item.experiment, item.method, str(item.predictions)))
-
-
-def score_artifact(artifact: Artifact) -> dict[str, float]:
-    rows = [row for row in read_jsonl(artifact.predictions) if keep_row(artifact.experiment, row)]
-    metadata = read_metadata(artifact.metadata)
-    param_count = metadata.get("param_count_M")
-    if param_count is None:
-        all_rows = read_jsonl(artifact.predictions)
-        param_count = next((row.get("param_count_M") for row in all_rows if row.get("param_count_M") is not None), 110.0)
-    return {**summarize(rows), "param_count_M": float(param_count)}
+def discover(outputs_dir: Path, required: list[str]) -> list[str]:
+    names = set(required)
+    if outputs_dir.is_dir():
+        for child in outputs_dir.iterdir():
+            if child.is_dir() and METHOD_NAME.match(child.name) and (child / "predictions.jsonl").exists():
+                names.add(child.name)
+    return sorted(names)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--outputs-dir", type=Path, default=Path("outputs"))
+    parser.add_argument("--data-dir", type=Path, default=Path("data/wsd"))
     parser.add_argument("--out", type=Path, default=Path("scoring/scores_train.json"))
     args = parser.parse_args()
 
-    scores: dict[str, dict] = {"slice": SLICE, "experiments": {}}
-    for artifact in discover_artifacts(args.outputs_dir):
-        experiment = scores["experiments"].setdefault(artifact.experiment, {"results": {}})
-        experiment["results"][artifact.method] = score_artifact(artifact)
-
+    instances, test_ids = load_dev(args.data_dir)
+    required = json.loads((HERE / "config.json").read_text())["required_methods"]
+    scores: dict = {"slice": SLICE, "experiments": {exp: {"results": {}} for exp in EXPERIMENTS}}
+    for method in discover(args.outputs_dir, required):
+        try:
+            preds = load_predictions(args.outputs_dir / method / "predictions.jsonl", instances, test_ids)
+            result = score(preds, instances)
+        except InvalidSubmission as exc:
+            print(f"[{SLICE}] {method}: FAILED ({exc}); every metric set to its worst value", file=sys.stderr)
+            result = failed()
+        for exp, metrics in result.items():
+            scores["experiments"][exp]["results"][method] = {m: round(v, 4) for m, v in metrics.items()}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(scores, indent=2) + "\n")
     print(json.dumps(scores, indent=2))
-    print(f"{SLICE} slice wrote {args.out}", file=sys.stderr)
 
 
 if __name__ == "__main__":

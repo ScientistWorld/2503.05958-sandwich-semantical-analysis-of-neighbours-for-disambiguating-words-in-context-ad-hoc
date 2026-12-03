@@ -1,0 +1,6 @@
+{
+    "required_methods": [
+        "sandwich"
+    ],
+    "note": "The primary submission slot. It is always scored, as failed when outputs/sandwich/predictions.jsonl is absent, so a crashed run cannot drop out of the ranking. Every other outputs/<name>/predictions.jsonl is scored as well."
+}

@@ -1,262 +1,383 @@
+"""SANDWiCH (Guzman-Olivares et al., 2025) for English all-words WSD.
+
+Pipeline (paper Section 3 / Figure 1):
+  1. Coarse sense retrieval: a cross-encoder (DeBERTa-v3-xsmall) scores
+     (marked sentence, candidate definition) pairs; the top-K candidates
+     (K=30) are kept.
+  2. Sense-separable semantic neighbourhoods (method/graph.py) turn every
+     candidate sense d_i into an equivalence class [d_i] = N(d_i).
+  3. Two POS-separated cross-encoders (DeBERTa-v3-small) estimate the
+     relevance of every node of every class: E_v is trained on noun+verb
+     instances, E_nonverb on noun+adjective+adverb instances.  Training pairs
+     are sampled from the neighbourhoods of the correct (label 1) and
+     incorrect (label 0) senses; all nodes of a class share its label.
+  4. Class score  sum_j (E_v(d_j) + E_nonverb(d_j)) * delta_j  with
+     delta_j = softmax_j(2 |E_v(d_j) + E_nonverb(d_j) - 1|) over the class;
+     the prediction is the candidate whose class scores highest.
+
+Training follows the paper's recipe (AdamW, lr 2e-5, weight decay 0.01,
+batch 64, cosine annealing, gradient clipping at 1, binary cross-entropy
+with logits) on SemCor; the number of epochs and of sampled pairs is scaled
+down to the compute budget (see scripts/method.sh).
+
+Ablations (paper Table 3):
+  --pos-separation no_pos   both class encoders trained on every POS
+                            ("Classes + Separability")
+  --max-nodes-per-class 1   classes collapse to single senses
+                            ("Encoders + Separability")
+"""
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import math
 import random
+import shutil
+import sys
+import time
+from array import array
 from pathlib import Path
 
 import torch
-from torch.utils.data import DataLoader, Dataset
+from torch.nn.utils.rnn import pad_sequence
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-from data.sandwich_data import ensure_nltk, gloss
+from data.wsd_data import load_wordnet, read_jsonl
+from method.graph import SenseGraph
+
+MARK = "[D]"
 
 
-def read_jsonl(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+def log(msg: str) -> None:
+    print(f"[sandwich {time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
-def sense_text(rec: dict, synset_name: str) -> str:
-    return rec.get("descriptions", {}).get(synset_name) or gloss(synset_name)
+def marked_sentence(rec: dict, window: int) -> str:
+    toks, i = rec["tokens"], rec["target_index"]
+    lo, hi = max(0, i - window), min(len(toks), i + window + 1)
+    return " ".join(toks[lo:i] + [MARK, toks[i], MARK] + toks[i + 1 : hi])
 
 
-def set_seed(seed: int) -> None:
-    random.seed(seed)
-    torch.manual_seed(seed)
-    torch.cuda.manual_seed_all(seed)
+class TextBank:
+    """Interns sentences and glosses so each string is tokenised once."""
+
+    def __init__(self):
+        self.texts: list[str] = []
+        self.index: dict[str, int] = {}
+
+    def add(self, text: str) -> int:
+        idx = self.index.get(text)
+        if idx is None:
+            idx = self.index[text] = len(self.texts)
+            self.texts.append(text)
+        return idx
 
 
-class PairDataset(Dataset):
-    def __init__(self, pairs, tokenizer, max_length: int):
-        self.pairs = pairs
-        self.tokenizer = tokenizer
-        self.max_length = max_length
-
-    def __len__(self):
-        return len(self.pairs)
-
-    def __getitem__(self, idx):
-        sent, definition, label = self.pairs[idx]
-        encoded = self.tokenizer(
-            sent,
-            definition,
-            truncation=True,
-            max_length=self.max_length,
-            padding="max_length",
-            return_tensors="pt",
-        )
-        item = {k: v.squeeze(0) for k, v in encoded.items()}
-        item["labels"] = torch.tensor(label, dtype=torch.long)
-        return item
+def load_tokenizer(path: Path):
+    tok = AutoTokenizer.from_pretrained(str(path))
+    tok.add_tokens([MARK], special_tokens=True)
+    return tok
 
 
-def direct_pairs(records):
+def tokenize_bank(tok, bank: TextBank, cache: dict) -> list[list[int]]:
+    key = (tok.name_or_path, len(tok))
+    store = cache.setdefault(key, {"n": 0, "ids": []})
+    if store["n"] < len(bank.texts):
+        new = bank.texts[store["n"] :]
+        for k in range(0, len(new), 4096):
+            store["ids"].extend(array("i", ids) for ids in tok(new[k : k + 4096], add_special_tokens=False)["input_ids"])
+        store["n"] = len(bank.texts)
+    return store["ids"]
+
+
+class PairEncoder:
+    """Builds [CLS] sentence [SEP] definition [SEP] inputs from cached ids."""
+
+    def __init__(self, tok, sent_ids, gloss_ids, max_length: int):
+        self.cls, self.sep, self.pad = tok.cls_token_id, tok.sep_token_id, tok.pad_token_id or 0
+        self.sent_ids, self.gloss_ids, self.max_length = sent_ids, gloss_ids, max_length
+
+    def length(self, s: int, g: int) -> int:
+        return min(self.max_length, len(self.sent_ids[s]) + len(self.gloss_ids[g]) + 3)
+
+    def batch(self, pairs, device):
+        ids, types = [], []
+        for s, g in pairs:
+            a, b = self.sent_ids[s].tolist(), self.gloss_ids[g].tolist()
+            budget = self.max_length - 3
+            if len(a) + len(b) > budget:
+                b = b[: max(16, budget - len(a))]
+                a = a[: budget - len(b)]
+            seq = [self.cls] + a + [self.sep] + b + [self.sep]
+            ids.append(torch.tensor(seq, dtype=torch.long))
+            types.append(torch.tensor([0] * (len(a) + 2) + [1] * (len(b) + 1), dtype=torch.long))
+        input_ids = pad_sequence(ids, batch_first=True, padding_value=self.pad)
+        token_type_ids = pad_sequence(types, batch_first=True, padding_value=0)
+        attention_mask = (torch.arange(input_ids.shape[1])[None, :] < torch.tensor([len(x) for x in ids])[:, None]).long()
+        out = {"input_ids": input_ids, "attention_mask": attention_mask, "token_type_ids": token_type_ids}
+        return {k: v.to(device, non_blocking=True) for k, v in out.items()}
+
+
+def length_grouped_batches(lengths: list[int], batch_size: int, rng: random.Random, shuffle: bool = True):
+    order = list(range(len(lengths)))
+    if shuffle:
+        rng.shuffle(order)
+    chunk = batch_size * 64
+    batches = []
+    for k in range(0, len(order), chunk):
+        part = sorted(order[k : k + chunk], key=lambda i: lengths[i])
+        batches += [part[j : j + batch_size] for j in range(0, len(part), batch_size)]
+    if shuffle:
+        rng.shuffle(batches)
+    return batches
+
+
+# ---------------------------------------------------------------- training data
+
+
+def is_trainable(rec: dict) -> bool:
+    return len(rec["candidates"]) >= 2
+
+
+def sample_pairs(records, nodes_of, sents, glosses, ratio: float, rng: random.Random, cap: int):
+    """Positives: every node of every gold class.  Negatives: ``ratio`` x as
+    many nodes sampled from the classes of the incorrect candidates."""
     pairs = []
-    for rec in records:
+    for rec, sid in records:
+        pos, neg = [], []
         for cand in rec["candidates"]:
-            pairs.append((rec["sentence"], sense_text(rec, cand), int(cand == rec["gold"])))
-    return pairs
-
-
-def cluster_pairs(records, group: str, max_nodes_per_class: int):
-    pairs = []
-    for rec in records:
-        if group == "nv" and rec["pos"] not in {"n", "v"}:
-            continue
-        if group == "nonverb" and rec["pos"] not in {"n", "a", "r"}:
-            continue
-        if group not in {"nv", "nonverb", "all"}:
-            raise ValueError(f"unknown cluster-pair group: {group}")
-        for cand in rec["candidates"]:
-            nodes = rec["neighborhoods"].get(cand, [cand])[:max_nodes_per_class]
-            for node in nodes:
-                pairs.append((rec["sentence"], sense_text(rec, node), int(cand == rec["gold"])))
-    return pairs
-
-
-def balanced_pairs(pairs, seed: int, negative_ratio: float):
-    positives = [pair for pair in pairs if pair[2] == 1]
-    negatives = [pair for pair in pairs if pair[2] == 0]
-    rng = random.Random(seed)
-    rng.shuffle(positives)
-    rng.shuffle(negatives)
-    if positives and negative_ratio >= 0:
-        max_negatives = int(len(positives) * negative_ratio)
-        negatives = negatives[:max_negatives]
-    sampled = positives + negatives
-    rng.shuffle(sampled)
-    return sampled
-
-
-def train_model(name: str, model_dir: Path, pairs, args, device: torch.device, base_model: Path):
-    tokenizer = AutoTokenizer.from_pretrained(base_model, local_files_only=True)
-    tokenizer.add_tokens(["[D]"], special_tokens=True)
-    model = AutoModelForSequenceClassification.from_pretrained(
-        base_model, num_labels=2, local_files_only=True
-    )
-    model.resize_token_embeddings(len(tokenizer))
-    model.to(device)
-
-    name_offset = sum(ord(ch) for ch in name)
-    pairs = balanced_pairs(pairs, args.seed + name_offset, args.negative_ratio)
-    rng = random.Random(args.seed)
+            target = pos if cand in rec["gold"] else neg
+            target.extend(nodes_of(rec, cand))
+        k = min(len(neg), max(1, int(round(ratio * len(pos)))))
+        for node in pos:
+            pairs.append((sid, glosses.add(node), 1))
+        for node in rng.sample(neg, k):
+            pairs.append((sid, glosses.add(node), 0))
     rng.shuffle(pairs)
-    if args.max_train_pairs and len(pairs) > args.max_train_pairs:
-        pairs = pairs[: args.max_train_pairs]
-    num_pos = sum(1 for pair in pairs if pair[2] == 1)
-    num_neg = len(pairs) - num_pos
-    print(f"[sandwich] {name}: training pairs={len(pairs)} positives={num_pos} negatives={num_neg}")
-    dataset = PairDataset(pairs, tokenizer, args.max_length)
-    loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=True)
-    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
-    steps = max(1, len(loader) * args.epochs)
-    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps)
+    if cap and len(pairs) > cap:
+        pairs = pairs[:cap]
+    return pairs
+
+
+def train_encoder(name, base_model, pairs, sents, glosses, tok_cache, args, device, seed, ckpt_dir: Path):
+    done = ckpt_dir / "DONE"
+    if done.exists():
+        log(f"{name}: loading finished checkpoint {ckpt_dir}")
+        tok = load_tokenizer(ckpt_dir)
+        model = AutoModelForSequenceClassification.from_pretrained(str(ckpt_dir)).float().to(device)
+        return model, tok
+    torch.manual_seed(seed)
+    rng = random.Random(seed)
+    tok = load_tokenizer(base_model)
+    # the DeBERTa-v3 checkpoints are stored in float16 and recent transformers
+    # releases load the stored dtype; keep fp32 master weights (AdamW in fp16
+    # turns every weight into NaN within a few steps) and use bf16 autocast
+    model = AutoModelForSequenceClassification.from_pretrained(str(base_model), num_labels=1).float()
+    model.resize_token_embeddings(len(tok))
+    model.to(device)
+    enc = PairEncoder(tok, tokenize_bank(tok, sents, tok_cache), tokenize_bank(tok, glosses, tok_cache), args.max_length)
+    lengths = [enc.length(s, g) for s, g, _ in pairs]
+    steps_per_epoch = math.ceil(len(pairs) / args.batch_size)
+    total = steps_per_epoch * args.epochs
+    try:
+        opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01, fused=device.type == "cuda")
+    except (TypeError, RuntimeError):
+        opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=total)
+    loss_fn = torch.nn.BCEWithLogitsLoss()
+    npos = sum(p[2] for p in pairs)
+    log(f"{name}: {len(pairs)} pairs ({npos} positive), {args.epochs} epochs, {total} steps, base={base_model}")
     model.train()
-    for _ in range(args.epochs):
-        for batch in loader:
-            batch = {k: v.to(device) for k, v in batch.items()}
-            out = model(**batch)
-            out.loss.backward()
+    step, t0, run_loss = 0, time.time(), 0.0
+    for epoch in range(args.epochs):
+        for batch_idx in length_grouped_batches(lengths, args.batch_size, rng):
+            batch = enc.batch([(pairs[i][0], pairs[i][1]) for i in batch_idx], device)
+            labels = torch.tensor([float(pairs[i][2]) for i in batch_idx], device=device)
+            with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
+                logits = model(**batch).logits.squeeze(-1)
+            loss = loss_fn(logits.float(), labels)
+            if step % 200 == 0 and not torch.isfinite(loss):
+                raise FloatingPointError(f"{name}: non-finite loss at step {step}")
+            loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()
             sched.step()
             opt.zero_grad(set_to_none=True)
-    model_dir.mkdir(parents=True, exist_ok=True)
-    model.save_pretrained(model_dir)
-    tokenizer.save_pretrained(model_dir)
-    return model, tokenizer
+            step += 1
+            run_loss += loss.item() if step % 50 == 0 else 0.0
+            if step % 1000 == 0:
+                rate = step * args.batch_size / (time.time() - t0)
+                log(f"{name}: epoch {epoch + 1} step {step}/{total} loss~{run_loss / 20:.4f} {rate:.0f} pairs/s")
+                run_loss = 0.0
+    ckpt_dir.mkdir(parents=True, exist_ok=True)
+    model.save_pretrained(str(ckpt_dir))
+    tok.save_pretrained(str(ckpt_dir))
+    done.write_text(json.dumps({"pairs": len(pairs), "steps": total, "seconds": round(time.time() - t0, 1)}) + "\n")
+    log(f"{name}: done in {time.time() - t0:.0f}s")
+    return model, tok
 
 
 @torch.no_grad()
-def score_pairs(model, tokenizer, device, sentence: str, definitions: list[str], max_length: int, batch_size: int):
+def score_pairs(model, tok, pairs, sents, glosses, tok_cache, args, device) -> list[float]:
     model.eval()
-    scores = []
-    for i in range(0, len(definitions), batch_size):
-        defs = definitions[i : i + batch_size]
-        enc = tokenizer(
-            [sentence] * len(defs),
-            defs,
-            truncation=True,
-            max_length=max_length,
-            padding=True,
-            return_tensors="pt",
-        )
-        enc = {k: v.to(device) for k, v in enc.items()}
-        probs = torch.softmax(model(**enc).logits, dim=-1)[:, 1]
-        scores.extend(probs.detach().cpu().tolist())
-    return scores
+    enc = PairEncoder(tok, tokenize_bank(tok, sents, tok_cache), tokenize_bank(tok, glosses, tok_cache), args.max_length)
+    lengths = [enc.length(s, g) for s, g in pairs]
+    out = [0.0] * len(pairs)
+    for batch_idx in length_grouped_batches(lengths, args.eval_batch_size, random.Random(0), shuffle=False):
+        batch = enc.batch([pairs[i] for i in batch_idx], device)
+        with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
+            probs = torch.sigmoid(model(**batch).logits.squeeze(-1).float())
+        for i, p in zip(batch_idx, probs.tolist()):
+            out[i] = p
+    return out
 
 
-def confidence_weight(score_sum: float) -> float:
-    """Paper's delta numerator: exp(2 * |E_v(d) + E_nonverb(d) - 1|)."""
-    return math.exp(2.0 * abs(score_sum - 1.0))
+def class_score(ev: list[float], enonv: list[float]) -> float:
+    """Paper eq.: sum_j (E_v + E_nonverb) * softmax_j(2|E_v + E_nonverb - 1|)."""
+    sums = [a + b for a, b in zip(ev, enonv)]
+    weights = [math.exp(2.0 * abs(s - 1.0)) for s in sums]
+    denom = sum(weights)
+    return sum(s * w for s, w in zip(sums, weights)) / denom
 
 
-def param_count_m(models) -> float:
-    return sum(sum(p.numel() for p in model.parameters()) for model in models) / 1_000_000
+# ---------------------------------------------------------------- main
 
 
-def predict(records, models, tokenizers, args, device):
-    outputs = []
-    coarse_model, nv_model, nonverb_model = models
-    coarse_tok, nv_tok, nonverb_tok = tokenizers
-    for rec in records:
-        cand_defs = [sense_text(rec, c) for c in rec["candidates"]]
-        coarse_scores = score_pairs(coarse_model, coarse_tok, device, rec["sentence"], cand_defs, args.max_length, args.eval_batch_size)
-        ranked = [c for _, c in sorted(zip(coarse_scores, rec["candidates"]), reverse=True)]
-        candidates = ranked[: min(args.top_k, len(ranked))]
-        class_scores = {}
-        for cand in candidates:
-            nodes = rec["neighborhoods"].get(cand, [cand])[: args.max_nodes_per_class]
-            defs = [sense_text(rec, n) for n in nodes]
-            nv_scores = score_pairs(nv_model, nv_tok, device, rec["sentence"], defs, args.max_length, args.eval_batch_size)
-            nonverb_scores = score_pairs(
-                nonverb_model, nonverb_tok, device, rec["sentence"], defs, args.max_length, args.eval_batch_size
-            )
-            combined = [a + b for a, b in zip(nv_scores, nonverb_scores)]
-            weights = [confidence_weight(score_sum) for score_sum in combined]
-            denom = sum(weights) or 1.0
-            class_scores[cand] = sum(score_sum * weight / denom for score_sum, weight in zip(combined, weights))
-        pred = max(class_scores.items(), key=lambda kv: kv[1])[0]
-        outputs.append(
-            {
-                "id": rec["id"],
-                "lemma": rec["lemma"],
-                "pos": rec["pos"],
-                "gold": rec["gold"],
-                "prediction": pred,
-                "correct": pred == rec["gold"],
-                "num_candidates": len(rec["candidates"]),
-            }
-        )
-    return outputs
-
-
-def main():
+def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--train", type=Path, default=Path("data/processed/train.jsonl"))
-    p.add_argument("--eval", type=Path, default=Path("data/processed/eval.jsonl"))
-    p.add_argument("--base-model", type=Path, default=Path("data/downloads/deberta-v3-small"))
-    p.add_argument("--retrieval-model", type=Path, default=None)
-    p.add_argument("--class-model", type=Path, default=None)
+    p.add_argument("--train", type=Path, default=Path("data/downloads/semcor_train.jsonl"))
+    p.add_argument("--inputs", type=Path, nargs="+", default=[Path("data/wsd/dev.jsonl"), Path("data/wsd/test.jsonl")])
     p.add_argument("--nltk-data", type=Path, default=Path("data/downloads/nltk_data"))
+    p.add_argument("--retrieval-model", type=Path, default=Path("data/downloads/deberta-v3-xsmall"))
+    p.add_argument("--class-model", type=Path, default=Path("data/downloads/deberta-v3-small"))
     p.add_argument("--checkpoint-dir", type=Path, default=Path("checkpoints/sandwich"))
-    p.add_argument("--output", type=Path, default=Path("outputs/sandwich_predictions.jsonl"))
+    p.add_argument("--out-dir", type=Path, default=Path("outputs/sandwich"))
+    p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--epochs", type=int, default=2)
-    p.add_argument("--batch-size", type=int, default=8)
-    p.add_argument("--eval-batch-size", type=int, default=32)
+    p.add_argument("--batch-size", type=int, default=64)
+    p.add_argument("--eval-batch-size", type=int, default=512)
     p.add_argument("--lr", type=float, default=2e-5)
-    p.add_argument("--max-length", type=int, default=192)
-    p.add_argument("--max-train-pairs", type=int, default=5000)
-    p.add_argument("--max-nodes-per-class", type=int, default=4)
+    p.add_argument("--max-length", type=int, default=256)
+    p.add_argument("--context-window", type=int, default=64, help="words kept on each side of the target")
+    p.add_argument("--negative-ratio", type=float, default=1.0)
+    p.add_argument("--max-coarse-pairs", type=int, default=0, help="0 = no cap")
+    p.add_argument("--max-class-pairs", type=int, default=800000)
+    p.add_argument("--max-class-size", type=int, default=8, help="nodes kept per separable neighbourhood")
+    p.add_argument("--max-nodes-per-class", type=int, default=6, help="nodes used per class (1 = no classes)")
     p.add_argument("--top-k", type=int, default=30)
-    p.add_argument(
-        "--negative-ratio",
-        type=float,
-        default=2.0,
-        help="Maximum number of negative pairs to keep per positive pair during cross-encoder training.",
-    )
-    p.add_argument(
-        "--pos-separation",
-        choices=["paper", "no_pos"],
-        default="paper",
-        help="Use the paper's POS-separated class encoders or train both class encoders on all POS for ablation.",
-    )
+    p.add_argument("--pos-separation", choices=["paper", "no_pos"], default="paper")
     p.add_argument("--seed", type=int, default=13)
+    p.add_argument("--train-limit", type=int, default=0, help="smoke tests: use the first N training instances")
+    p.add_argument("--eval-limit", type=int, default=0, help="smoke tests: predict the first N inputs of each file")
+    p.add_argument("--keep-checkpoints", action="store_true")
+    p.add_argument("--coarse-checkpoint", type=Path, default=None,
+                   help="reuse a finished coarse retriever (a checkpoint dir with DONE) instead of training one")
     args = p.parse_args()
-    retrieval_model = args.retrieval_model or args.base_model
-    class_model = args.class_model or args.base_model
 
-    set_seed(args.seed)
-    ensure_nltk(args.nltk_data)
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    train = read_jsonl(args.train)
-    eval_records = read_jsonl(args.eval)
-    args.checkpoint_dir.mkdir(parents=True, exist_ok=True)
+    device = torch.device(args.device)
+    if device.type == "cuda":
+        if device.index is not None:
+            torch.cuda.set_device(device)
+        torch.backends.cuda.matmul.allow_tf32 = True
+    random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    wn = load_wordnet(args.nltk_data)
+    graph = SenseGraph(wn, max_class_size=args.max_class_size)
+    sents, glosses, tok_cache = TextBank(), TextBank(), {}
+    t_start = time.time()
 
-    coarse, coarse_tok = train_model("coarse", args.checkpoint_dir / "coarse", direct_pairs(train), args, device, retrieval_model)
+    train = [r for r in read_jsonl(args.train) if is_trainable(r)]
+    if args.train_limit:
+        train = train[: args.train_limit]
+    recs = [(r, sents.add(marked_sentence(r, args.context_window))) for r in train]
+    log(f"{len(recs)} polysemous SemCor training instances")
+
+    def direct(rec, cand):
+        return [graph.gloss(cand)]
+
+    def class_nodes(rec, cand):
+        nodes = graph.classes(rec["candidates"])[cand][: args.max_nodes_per_class]
+        return [graph.gloss(n) for n in nodes]
+
+    rng = random.Random(args.seed)
+    coarse_pairs = sample_pairs(recs, direct, sents, glosses, args.negative_ratio, rng, args.max_coarse_pairs)
     if args.pos_separation == "paper":
-        nv, nv_tok = train_model("nv", args.checkpoint_dir / "nv", cluster_pairs(train, "nv", args.max_nodes_per_class), args, device, class_model)
-        nonverb, nonverb_tok = train_model(
-            "nonverb", args.checkpoint_dir / "nonverb", cluster_pairs(train, "nonverb", args.max_nodes_per_class), args, device, class_model
-        )
+        groups = {"nv": {"n", "v"}, "nonverb": {"n", "a", "r"}}
     else:
-        all_pairs = cluster_pairs(train, "all", args.max_nodes_per_class)
-        nv, nv_tok = train_model("all_a", args.checkpoint_dir / "all_a", all_pairs, args, device, class_model)
-        nonverb, nonverb_tok = train_model("all_b", args.checkpoint_dir / "all_b", all_pairs, args, device, class_model)
-    outputs = predict(eval_records, (coarse, nv, nonverb), (coarse_tok, nv_tok, nonverb_tok), args, device)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text("\n".join(json.dumps(x) for x in outputs) + "\n")
-    metadata = {
-        "param_count_M": round(param_count_m((coarse, nv, nonverb)), 3),
-        "retrieval_model": str(retrieval_model),
-        "class_model": str(class_model),
-        "negative_ratio": args.negative_ratio,
-        "epochs": args.epochs,
-        "pos_separation": args.pos_separation,
-    }
-    (args.output.parent / "method_metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
+        groups = {"all_a": {"n", "v", "a", "r"}, "all_b": {"n", "v", "a", "r"}}
+    class_pairs = {}
+    for k, (name, pos_set) in enumerate(groups.items()):
+        subset = [(r, s) for r, s in recs if r["pos"] in pos_set]
+        class_pairs[name] = sample_pairs(subset, class_nodes, sents, glosses, args.negative_ratio, random.Random(args.seed + 101 * (k + 1)), args.max_class_pairs)
+    log(f"pair sampling done ({time.time() - t_start:.0f}s): coarse={len(coarse_pairs)} " + " ".join(f"{k}={len(v)}" for k, v in class_pairs.items()))
+
+    coarse_dir = args.checkpoint_dir / "coarse"
+    if args.coarse_checkpoint is not None and (args.coarse_checkpoint / "DONE").exists():
+        coarse_dir = args.coarse_checkpoint
+    coarse, coarse_tok = train_encoder("coarse", args.retrieval_model, coarse_pairs, sents, glosses, tok_cache, args, device, args.seed, coarse_dir)
+    encoders = []
+    for k, (name, pairs) in enumerate(class_pairs.items()):
+        encoders.append(train_encoder(name, args.class_model, pairs, sents, glosses, tok_cache, args, device, args.seed + 7 * (k + 1), args.checkpoint_dir / name))
+    del coarse_pairs, class_pairs, train, recs
+    # inference uses fresh text banks: only evaluation sentences and the
+    # glosses they need are tokenised
+    sents, glosses, tok_cache = TextBank(), TextBank(), {}
+    gc.collect()
+
+    # ------------------------------------------------------------ inference
+    inputs = []
+    for path in args.inputs:
+        rows = read_jsonl(path)
+        inputs += rows[: args.eval_limit] if args.eval_limit else rows
+    items = [(r, sents.add(marked_sentence(r, args.context_window))) for r in inputs]
+    cpairs, cidx = [], []
+    for n, (r, sid) in enumerate(items):
+        for c in r["candidates"]:
+            cpairs.append((sid, glosses.add(graph.gloss(c))))
+            cidx.append(n)
+    cscores = score_pairs(coarse, coarse_tok, cpairs, sents, glosses, tok_cache, args, device)
+    coarse_by_item = [[] for _ in items]
+    for n, s in zip(cidx, cscores):
+        coarse_by_item[n].append(s)
+
+    npairs, nmeta = [], []
+    for n, (r, sid) in enumerate(items):
+        ranked = sorted(range(len(r["candidates"])), key=lambda j: -coarse_by_item[n][j])[: args.top_k]
+        classes = graph.classes(r["candidates"])
+        for j in ranked:
+            cand = r["candidates"][j]
+            for node in classes[cand][: args.max_nodes_per_class]:
+                npairs.append((sid, glosses.add(graph.gloss(node))))
+                nmeta.append((n, cand))
+    (enc_a, tok_a), (enc_b, tok_b) = encoders
+    ea = score_pairs(enc_a, tok_a, npairs, sents, glosses, tok_cache, args, device)
+    eb = score_pairs(enc_b, tok_b, npairs, sents, glosses, tok_cache, args, device)
+    bad = sum(1 for x in cscores + ea + eb if not math.isfinite(x))
+    if bad:
+        raise FloatingPointError(f"{bad} non-finite relevance scores at inference")
+    per_class: list[dict[str, tuple[list, list]]] = [dict() for _ in items]
+    for (n, cand), a, b in zip(nmeta, ea, eb):
+        va, vb = per_class[n].setdefault(cand, ([], []))
+        va.append(a)
+        vb.append(b)
+
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    with (args.out_dir / "predictions.jsonl").open("w") as fp, (args.out_dir / "scores_dump.jsonl").open("w") as fd:
+        for n, (r, _) in enumerate(items):
+            cls = {c: class_score(*v) for c, v in per_class[n].items()}
+            coarse_map = dict(zip(r["candidates"], coarse_by_item[n]))
+            pred = max(cls, key=lambda c: (cls[c], coarse_map[c]))
+            fp.write(json.dumps({"id": r["id"], "prediction": pred}) + "\n")
+            fd.write(json.dumps({"id": r["id"], "candidates": r["candidates"], "coarse": [round(x, 6) for x in coarse_by_item[n]],
+                                 "class": {c: round(v, 6) for c, v in cls.items()}}) + "\n")
+    n_params = sum(sum(q.numel() for q in m.parameters()) for m in [coarse, enc_a, enc_b])
+    config = dict(vars(args))
+    config.update({"param_count_M": round(n_params / 1e6, 1), "seconds": round(time.time() - t_start, 1)})
+    (args.out_dir / "run_config.json").write_text(json.dumps(config, indent=2, default=str) + "\n")
+    log(f"wrote {len(items)} predictions to {args.out_dir} ({n_params / 1e6:.1f}M parameters, {time.time() - t_start:.0f}s)")
+    if not args.keep_checkpoints:
+        shutil.rmtree(args.checkpoint_dir, ignore_errors=True)
 
 
 if __name__ == "__main__":

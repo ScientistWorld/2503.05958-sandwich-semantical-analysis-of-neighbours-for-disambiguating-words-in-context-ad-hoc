@@ -1,5 +1,10 @@
 # Overview
 
-SANDWiCH is a word sense disambiguation framework that uses a semantic network to group candidate senses with their nearby concepts, then discriminates among those sense clusters rather than isolated glosses. The paper reports state-of-the-art English and multilingual WSD results, plus a parameter-efficiency claim relative to larger prior systems.
-
-This workspace implements the core English claim on an accessible WordNet-based benchmark: a most-frequent-sense baseline and a SANDWiCH-style method are trained and evaluated through reusable scripts, with metrics written to `scoring/scores.json`.
+English all-words word sense disambiguation with a fixed WordNet 3.0 sense
+inventory. Systems train on SemCor and are scored on held-out documents of
+the standard Senseval/SemEval all-words benchmarks and on the harder rare-
+sense and hard-case sets of Maru et al. (2022). The reference system is a
+reproduction of SANDWiCH (Guzman-Olivares, Quijano-Sanchez and Liberatore,
+2025), which classifies clusters of related senses in a sense-separable
+semantic graph; see `briefing/method.md`. The problem and the scoring are in
+`briefing/problem.md` and `briefing/evaluation.md`.

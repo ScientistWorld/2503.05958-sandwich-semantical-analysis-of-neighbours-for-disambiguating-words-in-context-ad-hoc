@@ -1,7 +1,15 @@
 # Direction
 
-Research should stay within lexical-semantic WSD: selecting senses from a fixed inventory using sentence context and semantic resource information.
+Stay within supervised, inventory-based WSD: choose a WordNet sense for a
+target word from its sentence, using SemCor supervision and the WordNet
+lexical-semantic graph.
 
-Valid improvements include stronger use of lexical resources, better candidate descriptions, better contextual representations, improved supervised or weakly supervised candidate ranking, or additional training data that preserves the same train/eval split boundary.
+Promising directions: better use of the semantic graph around candidate
+senses, better candidate representations (definitions, examples, related
+synsets), better contextual encoders within the parameter budget, training
+objectives that reduce dependence on sense frequency, and better use of the
+document context of a target word.
 
-Out-of-scope shortcuts include hardcoding labels, using eval examples for training, replacing WSD with open-ended generation without candidate scoring, or changing the task into a different sense inventory without adding a separate evaluation group.
+Out of scope: test-answer leakage of any kind, other annotated corpora,
+large language models or external services, models beyond the parameter
+budget, and changes to the candidate inventory or the scorers.

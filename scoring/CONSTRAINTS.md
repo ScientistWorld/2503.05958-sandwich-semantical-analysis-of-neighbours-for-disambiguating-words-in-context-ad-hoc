@@ -1,9 +1,14 @@
 # Constraints
 
-Future methods must use the provided train/eval split and candidate inventory under `data/` unless they explicitly document a new experiment name.
-
-The prediction interface must remain method-agnostic JSON Lines consumed by `scripts/evaluate.sh`.
-
-Do not improve scores by using the eval labels during training, changing the candidate inventory, dropping hard instances, or reporting fewer predictions. If a larger model is used, report its `param_count_M` so the constraint metric captures the resource change.
-
-For ablation experiments, keep the same train/eval split, candidate inventory, and prediction format as the corresponding full-system run. Only the reduced capability under test should change.
+- Train only on SemCor (`data/downloads/semcor_train.jsonl`) and WordNet 3.0.
+  The dev gold (`data/wsd/dev.jsonl`) may be used for model selection and
+  tuning, never as training data. Do not obtain, reconstruct or hand-label the
+  test answers, and do not fetch the evaluation benchmarks' gold keys from the
+  internet.
+- Predict every instance of `data/wsd/dev.jsonl` and `data/wsd/test.jsonl`
+  with one of its `candidates`; the candidate inventory is fixed.
+- At most 450 M parameters in total across every model the system uses at
+  inference time (embeddings included). No large language models, no external
+  APIs, no other sense-annotated corpora.
+- No wall-clock limits or time-dependent behaviour in the method; fix seeds.
+- `eval/` is fixed: methods write predictions, they do not edit the scorers.
