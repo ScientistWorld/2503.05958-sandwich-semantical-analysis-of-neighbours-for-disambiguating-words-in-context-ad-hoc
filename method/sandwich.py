@@ -32,12 +32,20 @@ import argparse
 import gc
 import json
 import math
+import os
 import random
 import shutil
 import sys
 import time
 from array import array
 from pathlib import Path
+
+# Compute nodes have no internet: recent transformers releases try to fetch
+# "hub kernels" when a model switches to train mode on CUDA, and would try the
+# hub for missing files.  Everything is loaded from local directories.
+os.environ.setdefault("USE_HUB_KERNELS", "0")
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
 
 import torch
 from torch.nn.utils.rnn import pad_sequence

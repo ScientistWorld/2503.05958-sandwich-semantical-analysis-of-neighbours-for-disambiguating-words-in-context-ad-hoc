@@ -4,7 +4,7 @@
 # (a predictions.jsonl in their output dir) are skipped on resubmission.
 set -uo pipefail
 cd /home/user
-export PYTHONUNBUFFERED=1 TOKENIZERS_PARALLELISM=false
+export PYTHONUNBUFFERED=1 TOKENIZERS_PARALLELISM=false USE_HUB_KERNELS=0 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 LOG=tmp/job_logs
 mkdir -p "$LOG" tmp/runs
 STATUS="$LOG/status.txt"
