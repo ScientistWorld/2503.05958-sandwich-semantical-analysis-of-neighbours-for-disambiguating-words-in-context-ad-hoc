@@ -70,9 +70,13 @@ def marked_sentence(rec: dict, window: int) -> str:
 class TextBank:
     """Interns sentences and glosses so each string is tokenised once."""
 
+    _count = 0
+
     def __init__(self):
         self.texts: list[str] = []
         self.index: dict[str, int] = {}
+        TextBank._count += 1
+        self.uid = TextBank._count
 
     def add(self, text: str) -> int:
         idx = self.index.get(text)
@@ -89,13 +93,14 @@ def load_tokenizer(path: Path):
 
 
 def tokenize_bank(tok, bank: TextBank, cache: dict) -> list[list[int]]:
-    key = (tok.name_or_path, len(tok))
+    key = (bank.uid, tok.name_or_path, len(tok))
     store = cache.setdefault(key, {"n": 0, "ids": []})
     if store["n"] < len(bank.texts):
         new = bank.texts[store["n"] :]
         for k in range(0, len(new), 4096):
             store["ids"].extend(array("i", ids) for ids in tok(new[k : k + 4096], add_special_tokens=False)["input_ids"])
         store["n"] = len(bank.texts)
+    assert len(store["ids"]) == len(bank.texts), "token cache out of sync with its text bank"
     return store["ids"]
 
 
@@ -186,6 +191,8 @@ def train_encoder(name, base_model, pairs, sents, glosses, tok_cache, args, devi
     model.to(device)
     enc = PairEncoder(tok, tokenize_bank(tok, sents, tok_cache), tokenize_bank(tok, glosses, tok_cache), args.max_length)
     lengths = [enc.length(s, g) for s, g, _ in pairs]
+    first = enc.batch([pairs[0][:2]], "cpu")["input_ids"][0]
+    log(f"{name}: first pair (label {pairs[0][2]}): {tok.decode(first)[:400]!r}")
     steps_per_epoch = math.ceil(len(pairs) / args.batch_size)
     total = steps_per_epoch * args.epochs
     try:

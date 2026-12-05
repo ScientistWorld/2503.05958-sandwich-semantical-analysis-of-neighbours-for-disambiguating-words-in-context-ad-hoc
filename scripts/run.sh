@@ -15,13 +15,28 @@ NGPU=$(python -c "import torch; print(torch.cuda.device_count())")
 
 [ -s data/downloads/semcor_train.jsonl ] || python -m data.prepare_semcor >> "$STATUS" 2>&1
 
-# 1. smoke test of the whole pipeline on a tiny subset
+# 1. smoke test of the whole pipeline on a small subset; the retriever must
+#    already beat random choice on 300 dev instances, else stop the job
 if [ ! -s tmp/smoke/predictions.jsonl ]; then
-  if ! python -m method.sandwich --device cuda:0 --train-limit 3000 --eval-limit 30 --epochs 1 \
-      --max-class-pairs 6000 --max-coarse-pairs 6000 --out-dir tmp/smoke --checkpoint-dir tmp/ckpt/smoke \
+  if ! python -m method.sandwich --device cuda:0 --train-limit 30000 --eval-limit 300 --epochs 1 \
+      --max-class-pairs 16000 --max-coarse-pairs 40000 --out-dir tmp/smoke --checkpoint-dir tmp/ckpt/smoke \
       > "$LOG/smoke.log" 2>&1; then
     echo "SMOKE FAILED" >> "$STATUS"; tail -60 "$LOG/smoke.log" >> "$STATUS"; exit 1
   fi
+fi
+if ! python - >> "$STATUS" 2>&1 <<'PY'
+import json, sys
+dev = {json.loads(l)["id"]: json.loads(l) for l in open("data/wsd/dev.jsonl")}
+rows = [json.loads(l) for l in open("tmp/smoke/scores_dump.jsonl")]
+rows = [r for r in rows if r["id"] in dev]
+acc = sum(max(zip(r["coarse"], r["candidates"]))[1] in dev[r["id"]]["gold"] for r in rows) / len(rows)
+cls = sum(max(r["class"], key=r["class"].get) in dev[r["id"]]["gold"] for r in rows) / len(rows)
+rnd = sum(len(dev[r["id"]]["gold"]) / len(r["candidates"]) for r in rows) / len(rows)
+print(f"smoke check on {len(rows)} dev instances: retriever {acc:.3f}, class stage {cls:.3f}, random {rnd:.3f}")
+sys.exit(0 if acc >= rnd + 0.03 else 1)
+PY
+then
+  echo "SMOKE CHECK FAILED: retriever no better than random" >> "$STATUS"; grep "first pair" "$LOG/smoke.log" >> "$STATUS"; exit 1
 fi
 echo "smoke ok $(date -u)" >> "$STATUS"
 
@@ -72,6 +87,7 @@ queue1() {
   run abl_no_classes "$dev" --max-nodes-per-class 1 "${COARSE[@]}"
   run ref_seed7 "$dev" --seed 7
   run better_3epochs "$dev" --epochs 3
+  run better_allpairs_3epochs "$dev" --epochs 3 --max-class-pairs 0
 }
 
 if [ "$NGPU" -ge 2 ]; then
