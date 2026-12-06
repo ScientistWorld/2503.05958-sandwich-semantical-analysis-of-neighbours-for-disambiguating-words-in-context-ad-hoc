@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Fetch every external artifact into data/downloads/ (idempotent).
-# Estimated download size ~1.1 GB; disk use after extraction ~1.4 GB.
+# Estimated download size ~0.6 GB; disk use after extraction ~0.9 GB
+# (plus ~0.12 GB for data/downloads/semcor_train.jsonl, built by
+# python -m data.prepare_semcor).
 #   * WordNet 3.0 (+ OMW 1.4) for NLTK            -> data/downloads/nltk_data
 #   * SemCor training corpus, Raganato et al. 2017
 #     format (public mirror in HSLCY/GlossBERT)      -> data/downloads/semcor
-#   * DeBERTa-v3 xsmall / small / base weights      -> data/downloads/deberta-v3-*
+#   * DeBERTa-v3 xsmall / small weights             -> data/downloads/deberta-v3-*
 # The dev/test WSD inputs (data/wsd/*.jsonl) are committed to git.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -36,4 +38,6 @@ fetch_hf_model() {
 }
 fetch_hf_model microsoft/deberta-v3-xsmall data/downloads/deberta-v3-xsmall
 fetch_hf_model microsoft/deberta-v3-small data/downloads/deberta-v3-small
-fetch_hf_model microsoft/deberta-v3-base data/downloads/deberta-v3-base
+
+# SemCor in the gym's JSON Lines format (local conversion, no download)
+[ -s data/downloads/semcor_train.jsonl ] || python -m data.prepare_semcor

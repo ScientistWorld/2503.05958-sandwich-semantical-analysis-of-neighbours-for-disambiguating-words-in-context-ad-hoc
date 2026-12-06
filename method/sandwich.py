@@ -16,9 +16,13 @@ Pipeline (paper Section 3 / Figure 1):
      the prediction is the candidate whose class scores highest.
 
 Training follows the paper's recipe (AdamW, lr 2e-5, weight decay 0.01,
-batch 64, cosine annealing, gradient clipping at 1, binary cross-entropy
-with logits) on SemCor; the number of epochs and of sampled pairs is scaled
-down to the compute budget (see scripts/method.sh).
+batch 64, 10 epochs, cosine annealing, gradient clipping at 1, binary
+cross-entropy with logits) on SemCor, every sampled pair used.  The paper
+evaluates its cross-encoders on the development set during training
+(Table 7, "evaluation steps") and keeps the best one; here every encoder is
+evaluated on the dev split after each epoch and the best epoch is kept
+(--no-dev-selection turns this off).  Training state is saved after every
+epoch, so a rerun with the same arguments resumes an interrupted encoder.
 
 Ablations (paper Table 3):
   --pos-separation no_pos   both class encoders trained on every POS
@@ -38,6 +42,7 @@ import shutil
 import sys
 import time
 from array import array
+from collections import defaultdict
 from pathlib import Path
 
 # Compute nodes have no internet: recent transformers releases try to fetch
@@ -173,13 +178,23 @@ def sample_pairs(records, nodes_of, sents, glosses, ratio: float, rng: random.Ra
     return pairs
 
 
-def train_encoder(name, base_model, pairs, sents, glosses, tok_cache, args, device, seed, ckpt_dir: Path):
+def atomic_save(obj, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    torch.save(obj, tmp)
+    os.replace(tmp, path)
+
+
+def train_encoder(name, base_model, pairs, sents, glosses, tok_cache, args, device, seed, ckpt_dir: Path, dev_eval=None):
+    """Fine-tune one cross-encoder.  ``dev_eval(model, tok) -> accuracy`` is
+    called after every epoch; the epoch with the best dev accuracy is kept."""
     done = ckpt_dir / "DONE"
     if done.exists():
         log(f"{name}: loading finished checkpoint {ckpt_dir}")
         tok = load_tokenizer(ckpt_dir)
         model = AutoModelForSequenceClassification.from_pretrained(str(ckpt_dir)).float().to(device)
         return model, tok
+    resume_path, best_path = ckpt_dir / "resume.pt", ckpt_dir / "best_state.pt"
     torch.manual_seed(seed)
     rng = random.Random(seed)
     tok = load_tokenizer(base_model)
@@ -203,9 +218,23 @@ def train_encoder(name, base_model, pairs, sents, glosses, tok_cache, args, devi
     loss_fn = torch.nn.BCEWithLogitsLoss()
     npos = sum(p[2] for p in pairs)
     log(f"{name}: {len(pairs)} pairs ({npos} positive), {args.epochs} epochs, {total} steps, base={base_model}")
+    start_epoch, best, history = 0, None, []  # best = [dev accuracy, epoch]
+    if resume_path.exists():
+        state = torch.load(resume_path, map_location="cpu", weights_only=False)
+        model.load_state_dict(state["model"])
+        opt.load_state_dict(state["opt"])
+        sched.load_state_dict(state["sched"])
+        rng.setstate(state["rng"])
+        torch.set_rng_state(state["torch_rng"])
+        if device.type == "cuda" and state.get("cuda_rng") is not None:
+            torch.cuda.set_rng_state(state["cuda_rng"], device)
+        start_epoch, best, history = state["epoch"], state["best"], state["history"]
+        del state
+        log(f"{name}: resuming after epoch {start_epoch} (best so far {best})")
     model.train()
-    step, t0, run_loss = 0, time.time(), 0.0
-    for epoch in range(args.epochs):
+    step, t0, run_loss = start_epoch * steps_per_epoch, time.time(), 0.0
+    session_steps = 0
+    for epoch in range(start_epoch, args.epochs):
         for batch_idx in length_grouped_batches(lengths, args.batch_size, rng):
             batch = enc.batch([(pairs[i][0], pairs[i][1]) for i in batch_idx], device)
             labels = torch.tensor([float(pairs[i][2]) for i in batch_idx], device=device)
@@ -220,17 +249,73 @@ def train_encoder(name, base_model, pairs, sents, glosses, tok_cache, args, devi
             sched.step()
             opt.zero_grad(set_to_none=True)
             step += 1
+            session_steps += 1
             run_loss += loss.item() if step % 50 == 0 else 0.0
             if step % 1000 == 0:
-                rate = step * args.batch_size / (time.time() - t0)
+                rate = session_steps * args.batch_size / (time.time() - t0)
                 log(f"{name}: epoch {epoch + 1} step {step}/{total} loss~{run_loss / 20:.4f} {rate:.0f} pairs/s")
                 run_loss = 0.0
+        last = epoch + 1 == args.epochs
+        if dev_eval is not None:
+            acc = dev_eval(model, tok)
+            model.train()
+            improved = best is None or acc > best[0]
+            history.append([epoch + 1, round(acc, 5)])
+            log(f"{name}: epoch {epoch + 1} dev accuracy {acc:.4f}" + (" (best so far)" if improved else ""))
+            if improved:
+                best = [acc, epoch + 1]
+                if not last:
+                    atomic_save(model.state_dict(), best_path)
+        if not last:
+            atomic_save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                         "rng": rng.getstate(), "torch_rng": torch.get_rng_state(),
+                         "cuda_rng": torch.cuda.get_rng_state(device) if device.type == "cuda" else None,
+                         "epoch": epoch + 1, "best": best, "history": history}, resume_path)
+            if args.stop_after_epochs and epoch + 1 >= args.stop_after_epochs:
+                log(f"{name}: stopping after epoch {epoch + 1} as requested (--stop-after-epochs); rerun to resume")
+                sys.exit(3)
+    selected = args.epochs
+    if best is not None and best[1] != args.epochs:
+        model.load_state_dict(torch.load(best_path, map_location="cpu"))
+        selected = best[1]
+        log(f"{name}: keeping epoch {selected} (dev accuracy {best[0]:.4f})")
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(str(ckpt_dir))
     tok.save_pretrained(str(ckpt_dir))
-    done.write_text(json.dumps({"pairs": len(pairs), "steps": total, "seconds": round(time.time() - t0, 1)}) + "\n")
-    log(f"{name}: done in {time.time() - t0:.0f}s")
+    done.write_text(json.dumps({"pairs": len(pairs), "steps": total, "selected_epoch": selected,
+                                "dev_history": history, "seconds_last_session": round(time.time() - t0, 1)}) + "\n")
+    for path in (resume_path, best_path):
+        path.unlink(missing_ok=True)
+    log(f"{name}: done in {time.time() - t0:.0f}s (this session)")
     return model, tok
+
+
+def make_dev_eval(dev_records, nodes_of, args, device):
+    """Dev accuracy of one encoder on its own: every candidate's class is
+    scored with the paper's class score using that encoder for both terms."""
+    sents, glosses, cache = TextBank(), TextBank(), {}
+    pairs, meta = [], []
+    for n, rec in enumerate(dev_records):
+        sid = sents.add(marked_sentence(rec, args.context_window))
+        for cand in rec["candidates"]:
+            for node in nodes_of(rec, cand):
+                pairs.append((sid, glosses.add(node)))
+                meta.append((n, cand))
+
+    def evaluate(model, tok) -> float:
+        scores = score_pairs(model, tok, pairs, sents, glosses, cache, args, device)
+        per = [defaultdict(list) for _ in dev_records]
+        for (n, cand), s in zip(meta, scores):
+            per[n][cand].append(s)
+        correct = 0
+        for n, rec in enumerate(dev_records):
+            cls = {c: class_score(v, v) for c, v in per[n].items()}
+            order = {c: k for k, c in enumerate(rec["candidates"])}
+            pred = max(cls, key=lambda c: (cls[c], -order[c]))
+            correct += pred in rec["gold"]
+        return correct / max(1, len(dev_records))
+
+    return evaluate
 
 
 @torch.no_grad()
@@ -269,7 +354,10 @@ def main() -> None:
     p.add_argument("--checkpoint-dir", type=Path, default=Path("checkpoints/sandwich"))
     p.add_argument("--out-dir", type=Path, default=Path("outputs/sandwich"))
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
-    p.add_argument("--epochs", type=int, default=2)
+    p.add_argument("--dev", type=Path, default=Path("data/wsd/dev.jsonl"), help="dev split with gold, for epoch selection")
+    p.add_argument("--no-dev-selection", action="store_true", help="keep the last epoch instead of the best dev epoch")
+    p.add_argument("--stop-after-epochs", type=int, default=0, help="testing: exit (code 3) after N epochs of an encoder, to exercise resume")
+    p.add_argument("--epochs", type=int, default=10)
     p.add_argument("--batch-size", type=int, default=64)
     p.add_argument("--eval-batch-size", type=int, default=512)
     p.add_argument("--lr", type=float, default=2e-5)
@@ -277,7 +365,7 @@ def main() -> None:
     p.add_argument("--context-window", type=int, default=64, help="words kept on each side of the target")
     p.add_argument("--negative-ratio", type=float, default=1.0)
     p.add_argument("--max-coarse-pairs", type=int, default=0, help="0 = no cap")
-    p.add_argument("--max-class-pairs", type=int, default=800000)
+    p.add_argument("--max-class-pairs", type=int, default=0, help="0 = no cap (every sampled pair, as in the paper)")
     p.add_argument("--max-class-size", type=int, default=8, help="nodes kept per separable neighbourhood")
     p.add_argument("--max-nodes-per-class", type=int, default=6, help="nodes used per class (1 = no classes)")
     p.add_argument("--top-k", type=int, default=30)
@@ -327,13 +415,29 @@ def main() -> None:
         class_pairs[name] = sample_pairs(subset, class_nodes, sents, glosses, args.negative_ratio, random.Random(args.seed + 101 * (k + 1)), args.max_class_pairs)
     log(f"pair sampling done ({time.time() - t_start:.0f}s): coarse={len(coarse_pairs)} " + " ".join(f"{k}={len(v)}" for k, v in class_pairs.items()))
 
+    dev_evals = {"coarse": None, **{name: None for name in groups}}
+    if not args.no_dev_selection:
+        dev_recs = [r for r in read_jsonl(args.dev) if is_trainable(r)]
+        dev_evals["coarse"] = make_dev_eval(dev_recs, direct, args, device)
+        for name, pos_set in groups.items():
+            dev_evals[name] = make_dev_eval([r for r in dev_recs if r["pos"] in pos_set], class_nodes, args, device)
+        log(f"dev selection on {len(dev_recs)} polysemous dev instances")
+
     coarse_dir = args.checkpoint_dir / "coarse"
     if args.coarse_checkpoint is not None and (args.coarse_checkpoint / "DONE").exists():
         coarse_dir = args.coarse_checkpoint
-    coarse, coarse_tok = train_encoder("coarse", args.retrieval_model, coarse_pairs, sents, glosses, tok_cache, args, device, args.seed, coarse_dir)
+    coarse, coarse_tok = train_encoder("coarse", args.retrieval_model, coarse_pairs, sents, glosses, tok_cache, args, device, args.seed, coarse_dir, dev_evals["coarse"])
     encoders = []
     for k, (name, pairs) in enumerate(class_pairs.items()):
-        encoders.append(train_encoder(name, args.class_model, pairs, sents, glosses, tok_cache, args, device, args.seed + 7 * (k + 1), args.checkpoint_dir / name))
+        encoders.append(train_encoder(name, args.class_model, pairs, sents, glosses, tok_cache, args, device, args.seed + 7 * (k + 1), args.checkpoint_dir / name, dev_evals[name]))
+    selected = {}
+    for name, d in [("coarse", coarse_dir)] + [(n, args.checkpoint_dir / n) for n in class_pairs]:
+        try:
+            info = json.loads((d / "DONE").read_text())
+            selected[name] = {"epoch": info.get("selected_epoch"), "dev_history": info.get("dev_history")}
+        except (OSError, json.JSONDecodeError):
+            selected[name] = None
+    del dev_evals
     del coarse_pairs, class_pairs, train, recs
     # inference uses fresh text banks: only evaluation sentences and the
     # glosses they need are tokenised
@@ -388,7 +492,7 @@ def main() -> None:
                                  "class": {c: round(v, 6) for c, v in cls.items()}}) + "\n")
     n_params = sum(sum(q.numel() for q in m.parameters()) for m in [coarse, enc_a, enc_b])
     config = dict(vars(args))
-    config.update({"param_count_M": round(n_params / 1e6, 1), "seconds": round(time.time() - t_start, 1)})
+    config.update({"param_count_M": round(n_params / 1e6, 1), "selected_epochs": selected, "seconds": round(time.time() - t_start, 1)})
     (args.out_dir / "run_config.json").write_text(json.dumps(config, indent=2, default=str) + "\n")
     log(f"wrote {len(items)} predictions to {args.out_dir} ({n_params / 1e6:.1f}M parameters, {time.time() - t_start:.0f}s)")
     if not args.keep_checkpoints:

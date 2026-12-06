@@ -34,7 +34,10 @@ test instances are not the lemma's most frequent sense, the 42D instances
 never are, and on the hardEN instances the most-frequent-sense baseline is
 below 1 % accuracy.
 
-Resource limit: the whole system may use at most 450 M parameters in total
-(all models used at inference, embeddings included), may not call external
-services or large language models, and must not train on dev or test
-instances' answers (see `scoring/CONSTRAINTS.md`).
+Resource limit: the whole system may use at most 360 M parameters in total
+(all models used at inference, embeddings included; the reference system
+uses 354 M), may not call external services or large language models, and
+must not train on dev or test instances' answers (see
+`scoring/CONSTRAINTS.md`). The budget makes the comparison one of methods at
+equal model size: a larger pretrained encoder is not, by itself, a better
+method here.

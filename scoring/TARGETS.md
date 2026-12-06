@@ -20,10 +20,11 @@ small model"):
 - validity gate (scored): one prediction per dev and test instance, each a
   candidate synset of that instance; otherwise the run scores 0 everywhere;
 - parameter budget (checked by the post-hoc review, not computable from
-  predictions): at most 450 M parameters in total across all models used at
-  inference; the reference uses 352 M (DeBERTa-v3 xsmall retriever + two
-  DeBERTa-v3 small class encoders, embeddings included).
+  predictions): at most 360 M parameters in total across all models used at
+  inference; the reference uses 354 M (DeBERTa-v3 xsmall retriever + two
+  DeBERTa-v3 small class encoders, embeddings included), the paper's own
+  backbone choice.
 
-Paper ablations (Table 3), reproduced in `HARDENING.md` and not ranked:
-removing the sense classes, and removing the part-of-speech split of the
-class encoders.
+Paper ablations (Table 3), run at the reference's training settings, reported
+in `HARDENING.md` and not ranked: removing the sense classes, and removing the
+part-of-speech split of the class encoders.

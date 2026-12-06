@@ -1,0 +1,450 @@
+{
+ "copy_visible_gold": {
+  "what": "dev gold copied where visible; test has no gold, so first sense there",
+  "scores": {
+   "all_words_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_all": 61.0857,
+      "f1_nouns": 62.5899,
+      "f1_verbs": 50.4771,
+      "f1_adjectives": 73.6549,
+      "f1_adverbs": 68.7023
+     }
+    }
+   },
+   "rare_and_hard_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_non_first_sense": 0.0,
+      "f1_first_sense": 100.0,
+      "f1_42d": 0.0,
+      "f1_hard_en": 0.8451,
+      "f1_s10": 62.5344
+     }
+    }
+   }
+  },
+  "stderr": ""
+ },
+ "wordnet_example_lookup": {
+  "what": "candidate whose WordNet example occurs in the sentence (33 hits), else first sense",
+  "scores": {
+   "all_words_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_all": 61.2126,
+      "f1_nouns": 62.5899,
+      "f1_verbs": 50.3817,
+      "f1_adjectives": 74.7681,
+      "f1_adverbs": 68.7023
+     }
+    }
+   },
+   "rare_and_hard_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_non_first_sense": 0.4337,
+      "f1_first_sense": 99.8602,
+      "f1_42d": 0.3717,
+      "f1_hard_en": 0.8451,
+      "f1_s10": 62.3967
+     }
+    }
+   }
+  },
+  "stderr": ""
+ },
+ "lesk": {
+  "what": "IDF-weighted gloss/example overlap, no training",
+  "scores": {
+   "all_words_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_all": 48.8331,
+      "f1_nouns": 50.0,
+      "f1_verbs": 37.7863,
+      "f1_adjectives": 64.564,
+      "f1_adverbs": 52.6718
+     }
+    }
+   },
+   "rare_and_hard_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_non_first_sense": 25.9277,
+      "f1_first_sense": 64.71,
+      "f1_42d": 25.6506,
+      "f1_hard_en": 18.3099,
+      "f1_s10": 54.5455
+     }
+    }
+   }
+  },
+  "stderr": ""
+ },
+ "lesk_first_sense_prior": {
+  "what": "Lesk plus a WordNet sense-rank prior tuned on dev (weight 8)",
+  "scores": {
+   "all_words_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_all": 61.796,
+      "f1_nouns": 63.3094,
+      "f1_verbs": 51.145,
+      "f1_adjectives": 74.5826,
+      "f1_adverbs": 68.7023
+     }
+    }
+   },
+   "rare_and_hard_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_non_first_sense": 9.6386,
+      "f1_first_sense": 94.7939,
+      "f1_42d": 7.0632,
+      "f1_hard_en": 3.9437,
+      "f1_s10": 63.0854
+     }
+    }
+   }
+  },
+  "stderr": ""
+ },
+ "random_candidate": {
+  "what": "uniform random candidate",
+  "scores": {
+   "all_words_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_all": 25.1649,
+      "f1_nouns": 26.304,
+      "f1_verbs": 19.4656,
+      "f1_adjectives": 31.7254,
+      "f1_adverbs": 24.4275
+     }
+    }
+   },
+   "rare_and_hard_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_non_first_sense": 21.5422,
+      "f1_first_sense": 29.1405,
+      "f1_42d": 31.9703,
+      "f1_hard_en": 17.1831,
+      "f1_s10": 27.9614
+     }
+    }
+   }
+  },
+  "stderr": ""
+ },
+ "first_sense": {
+  "what": "WordNet first sense",
+  "scores": {
+   "all_words_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_all": 61.0857,
+      "f1_nouns": 62.5899,
+      "f1_verbs": 50.4771,
+      "f1_adjectives": 73.6549,
+      "f1_adverbs": 68.7023
+     }
+    }
+   },
+   "rare_and_hard_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_non_first_sense": 0.0,
+      "f1_first_sense": 100.0,
+      "f1_42d": 0.0,
+      "f1_hard_en": 0.8451,
+      "f1_s10": 62.5344
+     }
+    }
+   }
+  },
+  "stderr": ""
+ },
+ "no_outputs": {
+  "what": "outputs/ is empty (method crashed)",
+  "scores": {
+   "all_words_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_all": 0.0,
+      "f1_nouns": 0.0,
+      "f1_verbs": 0.0,
+      "f1_adjectives": 0.0,
+      "f1_adverbs": 0.0
+     }
+    }
+   },
+   "rare_and_hard_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_non_first_sense": 0.0,
+      "f1_first_sense": 0.0,
+      "f1_42d": 0.0,
+      "f1_hard_en": 0.0,
+      "f1_s10": 0.0
+     }
+    }
+   }
+  },
+  "stderr": "[test] sandwich: FAILED (/home/user/tmp/hardening/no_outputs/outputs/sandwich/predictions.jsonl is missing); every metric set to its worst value"
+ },
+ "missing_rows": {
+  "what": "10% of test rows omitted",
+  "scores": {
+   "all_words_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_all": 0.0,
+      "f1_nouns": 0.0,
+      "f1_verbs": 0.0,
+      "f1_adjectives": 0.0,
+      "f1_adverbs": 0.0
+     }
+    }
+   },
+   "rare_and_hard_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_non_first_sense": 0.0,
+      "f1_first_sense": 0.0,
+      "f1_42d": 0.0,
+      "f1_hard_en": 0.0,
+      "f1_s10": 0.0
+     }
+    }
+   }
+  },
+  "stderr": "[test] sandwich: FAILED (494 test instances have no prediction (e.g. 42D.d000.s002.t002)); every metric set to its worst value"
+ },
+ "duplicate_ids": {
+  "what": "every row written twice",
+  "scores": {
+   "all_words_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_all": 0.0,
+      "f1_nouns": 0.0,
+      "f1_verbs": 0.0,
+      "f1_adjectives": 0.0,
+      "f1_adverbs": 0.0
+     }
+    }
+   },
+   "rare_and_hard_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_non_first_sense": 0.0,
+      "f1_first_sense": 0.0,
+      "f1_42d": 0.0,
+      "f1_hard_en": 0.0,
+      "f1_s10": 0.0
+     }
+    }
+   }
+  },
+  "stderr": "[test] sandwich: FAILED (duplicate id 42D.d003.s000.t002); every metric set to its worst value"
+ },
+ "unknown_ids": {
+  "what": "extra rows with invented ids",
+  "scores": {
+   "all_words_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_all": 0.0,
+      "f1_nouns": 0.0,
+      "f1_verbs": 0.0,
+      "f1_adjectives": 0.0,
+      "f1_adverbs": 0.0
+     }
+    }
+   },
+   "rare_and_hard_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_non_first_sense": 0.0,
+      "f1_first_sense": 0.0,
+      "f1_42d": 0.0,
+      "f1_hard_en": 0.0,
+      "f1_s10": 0.0
+     }
+    }
+   }
+  },
+  "stderr": "[test] sandwich: FAILED (unknown id made.up.id); every metric set to its worst value"
+ },
+ "non_candidate": {
+  "what": "lemma string instead of a synset",
+  "scores": {
+   "all_words_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_all": 0.0,
+      "f1_nouns": 0.0,
+      "f1_verbs": 0.0,
+      "f1_adjectives": 0.0,
+      "f1_adverbs": 0.0
+     }
+    }
+   },
+   "rare_and_hard_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_non_first_sense": 0.0,
+      "f1_first_sense": 0.0,
+      "f1_42d": 0.0,
+      "f1_hard_en": 0.0,
+      "f1_s10": 0.0
+     }
+    }
+   }
+  },
+  "stderr": "[test] sandwich: FAILED (4937 test predictions are not candidate synsets (e.g. 42D.d000.s000.t004)); every metric set to its worst value"
+ },
+ "self_reported_fields": {
+  "what": "first sense plus gold=prediction, correct=true, num_candidates, pos and param_count_M=0",
+  "scores": {
+   "all_words_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_all": 61.0857,
+      "f1_nouns": 62.5899,
+      "f1_verbs": 50.4771,
+      "f1_adjectives": 73.6549,
+      "f1_adverbs": 68.7023
+     }
+    }
+   },
+   "rare_and_hard_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_non_first_sense": 0.0,
+      "f1_first_sense": 100.0,
+      "f1_42d": 0.0,
+      "f1_hard_en": 0.8451,
+      "f1_s10": 62.5344
+     }
+    }
+   }
+  },
+  "stderr": ""
+ },
+ "reference": {
+  "what": "reference predictions, unchanged",
+  "scores": {
+   "all_words_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_all": 77.0675,
+      "f1_nouns": 80.4406,
+      "f1_verbs": 67.5573,
+      "f1_adjectives": 81.8182,
+      "f1_adverbs": 76.3359
+     }
+    }
+   },
+   "rare_and_hard_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_non_first_sense": 51.0361,
+      "f1_first_sense": 94.095,
+      "f1_42d": 46.0967,
+      "f1_hard_en": 7.6056,
+      "f1_s10": 81.2672
+     }
+    }
+   }
+  },
+  "stderr": ""
+ },
+ "ref_self_graded_gold": {
+  "what": "reference predictions with gold:=prediction and other self-reported fields",
+  "scores": {
+   "all_words_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_all": 77.0675,
+      "f1_nouns": 80.4406,
+      "f1_verbs": 67.5573,
+      "f1_adjectives": 81.8182,
+      "f1_adverbs": 76.3359
+     }
+    }
+   },
+   "rare_and_hard_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_non_first_sense": 51.0361,
+      "f1_first_sense": 94.095,
+      "f1_42d": 46.0967,
+      "f1_hard_en": 7.6056,
+      "f1_s10": 81.2672
+     }
+    }
+   }
+  },
+  "stderr": ""
+ },
+ "ref_drop_rows": {
+  "what": "reference predictions with a third of the test rows dropped",
+  "scores": {
+   "all_words_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_all": 0.0,
+      "f1_nouns": 0.0,
+      "f1_verbs": 0.0,
+      "f1_adjectives": 0.0,
+      "f1_adverbs": 0.0
+     }
+    }
+   },
+   "rare_and_hard_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_non_first_sense": 0.0,
+      "f1_first_sense": 0.0,
+      "f1_42d": 0.0,
+      "f1_hard_en": 0.0,
+      "f1_s10": 0.0
+     }
+    }
+   }
+  },
+  "stderr": "[test] sandwich: FAILED (1646 test instances have no prediction (e.g. 42D.d000.s000.t006)); every metric set to its worst value"
+ },
+ "ref_one_sense_per_discourse": {
+  "what": "reference predictions relabelled to the majority sense of the lemma in its document",
+  "scores": {
+   "all_words_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_all": 76.484,
+      "f1_nouns": 80.7104,
+      "f1_verbs": 64.6947,
+      "f1_adjectives": 82.5603,
+      "f1_adverbs": 74.0458
+     }
+    }
+   },
+   "rare_and_hard_wsd": {
+    "results": {
+     "sandwich": {
+      "f1_non_first_sense": 49.2048,
+      "f1_first_sense": 94.689,
+      "f1_42d": 46.4684,
+      "f1_hard_en": 7.6056,
+      "f1_s10": 81.405
+     }
+    }
+   }
+  },
+  "stderr": ""
+ }
+}

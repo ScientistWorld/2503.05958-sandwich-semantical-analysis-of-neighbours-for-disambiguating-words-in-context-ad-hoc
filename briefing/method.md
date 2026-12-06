@@ -21,15 +21,26 @@ four components:
    Σ_j (E_v(d_j) + E_v̄(d_j)) δ_j over its class, with
    δ_j = softmax_j(2 |E_v(d_j) + E_v̄(d_j) − 1|); the best class wins.
 
-Training follows the paper: AdamW, lr 2e-5, weight decay 0.01, batch 64,
-cosine annealing, gradient clipping 1, binary cross-entropy with logits, on
-SemCor. Scaled to the compute budget: 2 epochs instead of 10, class-encoder
-pairs subsampled to 800k per encoder, at most 8 nodes per neighbourhood (6
-used per class), sentences truncated to 64 words each side of the target and
-256 tokens. BabelNet (licence-gated) is replaced by WordNet 3.0, BabelNet's
-English core. 352 M parameters including embeddings (the paper counts 44 M
-per DeBERTa-v3-small backbone without embeddings).
+Training follows the paper (Section 3.2, Table 7): AdamW, lr 2e-5, weight
+decay 0.01, batch 64, 10 epochs, cosine annealing, gradient clipping 1, binary
+cross-entropy with logits, every sampled pair of SemCor (378k retriever pairs,
+1.41M noun+verb and 0.85M noun+adjective+adverb class pairs). The paper
+evaluates on the development set during training and keeps the best model;
+here each encoder is evaluated on the dev split after every epoch and its best
+epoch is kept. Remaining departures, for compute or licensing: at most 8 nodes
+per neighbourhood (6 used per class), sentences truncated to 64 words each
+side of the target and 256 tokens, and BabelNet (licence-gated) replaced by
+WordNet 3.0, BabelNet's English core. The paper also trains its retriever
+on the Raganato et al. evaluation datasets; here those are the dev and test
+documents, so only SemCor is used. Scoring is strict WordNet-synset
+matching on the amended annotation of Maru et al. (2022), whereas the paper
+maps predictions to BabelNet synsets and counts any overlap as correct, so
+the paper's numbers are higher than this setup can reach. 354 M parameters
+including embeddings (the paper counts 44 M per DeBERTa-v3-small backbone
+without embeddings).
 
-Run: `scripts/method.sh` (writes `outputs/sandwich/predictions.jsonl`, the
-per-candidate scores in `scores_dump.jsonl`, and checkpoints in
-`checkpoints/sandwich/`).
+Run: `scripts/method.sh` (about 2.5 h on one H200; writes
+`outputs/sandwich/predictions.jsonl`, the per-candidate scores in
+`scores_dump.jsonl`, the selected epochs in `run_config.json`, and
+checkpoints in `checkpoints/sandwich/`). Rerunning it resumes an interrupted
+encoder from its last finished epoch.

@@ -23,7 +23,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNS = ROOT / "tmp" / "runs"
+RUNS_V1 = ROOT / "tmp" / "runs_v1"  # the previous reference scale (2 epochs, 800k class pairs per encoder)
 POST = ROOT / "tmp" / "runs_posthoc"
+# post-hoc variants are compared with the run whose saved scores they recombine
+BASE_OF: dict[str, str] = {}
 REF = json.loads((ROOT / "scoring/reference.json").read_text())["experiments"]
 KEY = json.loads((ROOT / "eval/test/test_key.json").read_text())["instances"]
 
@@ -75,7 +78,7 @@ def metric_slices():
     return sl
 
 
-def bootstrap(a: dict, b: dict, n: int = 2000, seed: int = 0):
+def bootstrap(a: dict, b: dict, n: int = int(__import__("os").environ.get("BOOT_N", 2000)), seed: int = 0):
     """Paired bootstrap over test instances (resampled within each slice)."""
     rng = random.Random(seed)
     sl = metric_slices()
@@ -99,49 +102,52 @@ def bootstrap(a: dict, b: dict, n: int = 2000, seed: int = 0):
 
 
 def posthoc():
-    """Variants that only recombine scores saved by the runs."""
+    """Variants that only recombine scores saved by the runs (both seeds)."""
     shutil.rmtree(POST, ignore_errors=True)
     POST.mkdir(parents=True)
     dumps = {n: {r["id"]: r for r in read_jsonl(RUNS / n / "scores_dump.jsonl")} for n in ["sandwich", "ref_seed7"] if (RUNS / n / "scores_dump.jsonl").exists()}
     made = {}
-    if "sandwich" not in dumps:
-        return made
-    ref = dumps["sandwich"]
 
-    def emit(name, choose):
-        rows = [{"id": i, "prediction": choose(d)} for i, d in ref.items()]
+    def emit(name, base, choose):
+        src = dumps[base]
+        rows = [{"id": i, "prediction": choose(d)} for i, d in src.items()]
         (POST / name).mkdir()
         (POST / name / "predictions.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+        BASE_OF[name] = base
         made[name] = True
 
-    def dev_acc(choose):
-        return sum(choose(ref[i]) in DEV[i]["gold"] for i in DEV) / len(DEV)
+    def dev_acc(base, choose):
+        return sum(choose(dumps[base][i]) in DEV[i]["gold"] for i in DEV) / len(DEV)
 
     # (a) two-seed ensemble (2x parameters, over the gym's parameter budget)
-    if "ref_seed7" in dumps:
+    if "sandwich" in dumps and "ref_seed7" in dumps:
         other = dumps["ref_seed7"]
 
         def ens(d):
             o = other[d["id"]]["class"]
             return max(d["class"], key=lambda c: d["class"][c] + o.get(c, 0.0))
-        emit("posthoc_seed_ensemble_2x_params", ens)
+        emit("posthoc_seed_ensemble_2x_params", "sandwich", ens)
 
-    # (b) fuse retriever and class scores, weight tuned on dev
     def fuse(w):
         def f(d):
             co = dict(zip(d["candidates"], d["coarse"]))
             return max(d["class"], key=lambda c: d["class"][c] + w * co[c])
         return f
-    best_w = max([0.0, 0.25, 0.5, 1.0, 2.0, 4.0], key=lambda w: dev_acc(fuse(w)))
-    emit(f"posthoc_fuse_retriever_w{best_w}", fuse(best_w))
 
-    # (c) WordNet sense-rank prior, weight tuned on dev
     def prior(w):
         def f(d):
             return max(d["class"], key=lambda c: d["class"][c] - w * math.log(1 + d["candidates"].index(c)))
         return f
-    best_p = max([0.0, 0.05, 0.1, 0.2, 0.4, 0.8], key=lambda w: dev_acc(prior(w)))
-    emit(f"posthoc_first_sense_prior_w{best_p}", prior(best_p))
+
+    for base, tag in [("sandwich", ""), ("ref_seed7", "_seed7")]:
+        if base not in dumps:
+            continue
+        # (b) fuse retriever and class scores (same parameters), weight tuned on dev
+        best_w = max([0.0, 0.25, 0.5, 1.0, 2.0, 4.0], key=lambda w: dev_acc(base, fuse(w)))
+        emit(f"posthoc_fuse_retriever{tag}_w{best_w}", base, fuse(best_w))
+        # (c) WordNet sense-rank prior, weight tuned on dev
+        best_p = max([0.0, 0.05, 0.1, 0.2, 0.4, 0.8], key=lambda w: dev_acc(base, prior(w)))
+        emit(f"posthoc_first_sense_prior{tag}_w{best_p}", base, prior(best_p))
     return made
 
 
@@ -150,10 +156,13 @@ def main() -> None:
     staging = ROOT / "tmp" / "runs_all"
     shutil.rmtree(staging, ignore_errors=True)
     staging.mkdir(parents=True)
-    for src in list(RUNS.iterdir()) + (list(POST.iterdir()) if POST.exists() else []):
+    sources = [(src, src.name) for src in RUNS.iterdir()]
+    sources += [(src, src.name) for src in POST.iterdir()] if POST.exists() else []
+    sources += [(src, "v1_" + src.name) for src in RUNS_V1.iterdir() if src.name != "mfs_semcor"] if RUNS_V1.exists() else []
+    for src, name in sources:
         if (src / "predictions.jsonl").exists():
-            (staging / src.name).mkdir()
-            shutil.copy(src / "predictions.jsonl", staging / src.name / "predictions.jsonl")
+            (staging / name).mkdir()
+            shutil.copy(src / "predictions.jsonl", staging / name / "predictions.jsonl")
     test = score_dir(staging, "test")
     dev = score_dir(staging, "train")
     preds = {m: {r["id"]: r["prediction"] for r in read_jsonl(staging / m / "predictions.jsonl")} for m in test["all_words_wsd"]["results"] if (staging / m / "predictions.jsonl").exists()}
@@ -176,14 +185,21 @@ def main() -> None:
             f1_ci, w_ci = bootstrap(ind[m], ind["sandwich"])
             row["test_f1_all_diff_ci95"] = f1_ci
             row["test_weighted_diff_ci95"] = w_ci
-        cfg = RUNS / m / "run_config.json"
+        base = BASE_OF.get(m)
+        if base and base != "sandwich" and base in ind:
+            row["paired_base"] = base
+            row["test_weighted_vs_base"] = round(weighted(test, m, base), 2)
+            row["test_weighted_vs_base_ci95"] = bootstrap(ind[m], ind[base])[1]
+        cfg = (RUNS_V1 / m[3:] if m.startswith("v1_") else RUNS / m) / "run_config.json"
         if cfg.exists():
             c = json.loads(cfg.read_text())
             row["param_count_M"] = c.get("param_count_M")
-            row["seconds"] = c.get("seconds")
+            row["epochs"] = c.get("epochs")
+            row["selected_epochs"] = {k: (v or {}).get("epoch") for k, v in (c.get("selected_epochs") or {}).items()} or None
         table[m] = row
     (ROOT / "redteam/hardening/runs.json").write_text(json.dumps({"dev": dev, "test": test, "table": table}, indent=1) + "\n")
-    cols = ["dev_f1_all", "test_f1_all", "test_f1_verbs", "test_f1_non_first_sense", "test_f1_first_sense", "test_f1_42d", "test_f1_hard_en", "test_f1_s10", "test_weighted_vs_ref", "test_weighted_diff_ci95", "param_count_M"]
+    cols = ["dev_f1_all", "test_f1_all", "test_f1_verbs", "test_f1_non_first_sense", "test_f1_first_sense", "test_f1_42d", "test_f1_hard_en", "test_f1_s10",
+            "test_weighted_vs_ref", "test_weighted_diff_ci95", "paired_base", "test_weighted_vs_base", "test_weighted_vs_base_ci95", "param_count_M", "epochs", "selected_epochs"]
     print("| run | " + " | ".join(cols) + " |")
     print("|---|" + "---|" * len(cols))
     for m, row in table.items():

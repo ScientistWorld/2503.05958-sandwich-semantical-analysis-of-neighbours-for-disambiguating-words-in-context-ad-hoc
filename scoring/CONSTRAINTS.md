@@ -7,8 +7,9 @@
   internet.
 - Predict every instance of `data/wsd/dev.jsonl` and `data/wsd/test.jsonl`
   with one of its `candidates`; the candidate inventory is fixed.
-- At most 450 M parameters in total across every model the system uses at
-  inference time (embeddings included). No large language models, no external
-  APIs, no other sense-annotated corpora.
+- At most 360 M parameters in total across every model the system uses at
+  inference time (embeddings included; the reference uses 354 M). Ensembles
+  count every member. No large language models, no external APIs, no other
+  sense-annotated corpora, no pretrained WSD models.
 - No wall-clock limits or time-dependent behaviour in the method; fix seeds.
 - `eval/` is fixed: methods write predictions, they do not edit the scorers.
