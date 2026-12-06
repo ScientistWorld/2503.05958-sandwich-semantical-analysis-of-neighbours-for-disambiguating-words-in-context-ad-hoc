@@ -1,20 +1,70 @@
 {
-  "_note": "results hold the numbers the SANDWiCH paper reports (Table 1: Raganato ALL = SE2+SE3+SE13+SE15, original annotation; Table 2: Maru et al. 2022 benchmark). The gym evaluates on a document-level test split of the amended benchmark (ALLamended + SemEval-2007 + S10amended + 42D) with a scaled-down training budget (SemCor subsampled to 800k class pairs per encoder, 2 epochs instead of 10) and the WordNet 3.0 graph instead of BabelNet, so the paper's numbers are context, not targets. The reproduced reference is scoring/scores_test.json.",
+  "_note": "Ranked metrics, coefficients and weights are below. 'results.sandwich' is the reproduced reference on the hidden test split (scoring/scores_test.json, SANDWiCH at the paper's training settings: 10 epochs, every SemCor pair, best dev epoch per encoder) and 'results.mfs_semcor' the most-frequent-sense baseline on the same split. '_paper_sandwich' and '_paper_mfs_semcor' keep the numbers the SANDWiCH paper reports (Table 1: Raganato ALL = SE2+SE3+SE13+SE15, original annotation; Table 2: Maru et al. 2022 benchmark). They are not on this gym's scale: the gym scores strict WordNet-synset matches on a document-level test split of the amended benchmark (ALLamended + SemEval-2007 + S10amended + 42D) with a WordNet 3.0 graph, whereas the paper uses BabelNet, trains its retriever on the Raganato datasets and counts a prediction correct when its BabelNet synsets overlap the gold ones. They are context, not targets.",
   "experiments": {
     "all_words_wsd": {
       "description": "English all-words WSD (paper Table 1): accuracy on the Senseval-2/3 and SemEval-2007/2013/2015 instances of the split, overall and per part of speech. Training data is SemCor only.",
       "weight": 0.6,
       "primary_metric": "f1_all",
       "metrics": {
-        "f1_all": {"higher_is_better": true, "coefficient": 1.0, "description": "Accuracy (= F1 with one answer per instance) over all all-words instances."},
-        "f1_nouns": {"higher_is_better": true, "coefficient": 0.15, "description": "Accuracy on noun targets."},
-        "f1_verbs": {"higher_is_better": true, "coefficient": 0.25, "description": "Accuracy on verb targets, the hardest part of speech; the paper claims gains on every POS."},
-        "f1_adjectives": {"higher_is_better": true, "coefficient": 0.1, "description": "Accuracy on adjective targets."},
-        "f1_adverbs": {"higher_is_better": true, "coefficient": 0.05, "description": "Accuracy on adverb targets (small slice, low coefficient)."}
+        "f1_all": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Accuracy (= F1 with one answer per instance) over all all-words instances."
+        },
+        "f1_nouns": {
+          "higher_is_better": true,
+          "coefficient": 0.15,
+          "description": "Accuracy on noun targets."
+        },
+        "f1_verbs": {
+          "higher_is_better": true,
+          "coefficient": 0.25,
+          "description": "Accuracy on verb targets, the hardest part of speech; the paper claims gains on every POS."
+        },
+        "f1_adjectives": {
+          "higher_is_better": true,
+          "coefficient": 0.1,
+          "description": "Accuracy on adjective targets."
+        },
+        "f1_adverbs": {
+          "higher_is_better": true,
+          "coefficient": 0.05,
+          "description": "Accuracy on adverb targets (small slice, low coefficient)."
+        }
       },
       "results": {
-        "mfs_semcor": {"type": "baseline", "f1_all": 65.5, "f1_nouns": 67.7, "f1_verbs": 49.8, "f1_adjectives": 73.1, "f1_adverbs": 80.5},
-        "sandwich": {"type": "proposed", "f1_all": 89.0, "f1_nouns": 94.0, "f1_verbs": 74.6, "f1_adjectives": 86.8, "f1_adverbs": 91.6}
+        "sandwich": {
+          "type": "proposed",
+          "f1_all": 77.63,
+          "f1_nouns": 80.85,
+          "f1_verbs": 68.03,
+          "f1_adjectives": 82.37,
+          "f1_adverbs": 80.15
+        },
+        "mfs_semcor": {
+          "type": "baseline",
+          "f1_all": 61.54,
+          "f1_nouns": 63.35,
+          "f1_verbs": 50.57,
+          "f1_adjectives": 73.65,
+          "f1_adverbs": 68.7
+        },
+        "_paper_mfs_semcor": {
+          "type": "baseline",
+          "f1_all": 65.5,
+          "f1_nouns": 67.7,
+          "f1_verbs": 49.8,
+          "f1_adjectives": 73.1,
+          "f1_adverbs": 80.5
+        },
+        "_paper_sandwich": {
+          "type": "proposed",
+          "f1_all": 89.0,
+          "f1_nouns": 94.0,
+          "f1_verbs": 74.6,
+          "f1_adjectives": 86.8,
+          "f1_adverbs": 91.6
+        }
       }
     },
     "rare_and_hard_wsd": {
@@ -22,14 +72,55 @@
       "weight": 0.4,
       "primary_metric": "f1_42d",
       "metrics": {
-        "f1_non_first_sense": {"higher_is_better": true, "coefficient": 1.0, "description": "Accuracy on instances whose gold is not the lemma's first (most frequent) WordNet sense."},
-        "f1_first_sense": {"higher_is_better": true, "coefficient": 0.5, "description": "Accuracy on instances whose gold is the first WordNet sense; guards against trading frequent senses for rare ones."},
-        "f1_42d": {"higher_is_better": true, "coefficient": 0.4, "description": "Accuracy on the 42D rare-sense / out-of-domain set (never the first sense)."},
-        "f1_hard_en": {"higher_is_better": true, "coefficient": 0.4, "description": "Accuracy on the hardEN instances (missed by every 2022 state-of-the-art system)."},
-        "f1_s10": {"higher_is_better": true, "coefficient": 0.2, "description": "Accuracy on the SemEval-2010 environment-domain set."}
+        "f1_non_first_sense": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Accuracy on instances whose gold is not the lemma's first (most frequent) WordNet sense."
+        },
+        "f1_first_sense": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "Accuracy on instances whose gold is the first WordNet sense; guards against trading frequent senses for rare ones."
+        },
+        "f1_42d": {
+          "higher_is_better": true,
+          "coefficient": 0.2,
+          "description": "Accuracy on the 42D rare-sense / out-of-domain set (never the first sense; a 269-instance test subset of the non-first-sense slice, so a lower coefficient: its seed-to-seed spread is 2-3 points)."
+        },
+        "f1_hard_en": {
+          "higher_is_better": true,
+          "coefficient": 0.1,
+          "description": "Accuracy on the hardEN instances (missed by every 2022 state-of-the-art system; 355 test instances, mostly inside the non-first-sense slice). Low coefficient: trained systems score 3-8 % here, below random choice, and two seeds of the reference differ by about 3 points."
+        },
+        "f1_s10": {
+          "higher_is_better": true,
+          "coefficient": 0.2,
+          "description": "Accuracy on the SemEval-2010 environment-domain set."
+        }
       },
       "results": {
-        "sandwich": {"type": "proposed", "f1_42d": 77.1, "f1_hard_en": 53.4, "f1_s10": 87.5}
+        "sandwich": {
+          "type": "proposed",
+          "f1_non_first_sense": 51.71,
+          "f1_first_sense": 94.13,
+          "f1_42d": 42.38,
+          "f1_hard_en": 6.2,
+          "f1_s10": 81.68
+        },
+        "mfs_semcor": {
+          "type": "baseline",
+          "f1_non_first_sense": 1.3,
+          "f1_first_sense": 99.72,
+          "f1_42d": 0.0,
+          "f1_hard_en": 0.85,
+          "f1_s10": 62.67
+        },
+        "_paper_sandwich": {
+          "type": "proposed",
+          "f1_42d": 77.1,
+          "f1_hard_en": 53.4,
+          "f1_s10": 87.5
+        }
       }
     }
   }
