@@ -1,0 +1,27 @@
+{
+  "slice": "train",
+  "experiments": {
+    "all_words_wsd": {
+      "results": {
+        "sandwich": {
+          "f1_all": 77.4825,
+          "f1_nouns": 81.3084,
+          "f1_verbs": 66.6667,
+          "f1_adjectives": 81.6794,
+          "f1_adverbs": 81.5385
+        }
+      }
+    },
+    "rare_and_hard_wsd": {
+      "results": {
+        "sandwich": {
+          "f1_non_first_sense": 50.3846,
+          "f1_first_sense": 95.6122,
+          "f1_42d": 41.5842,
+          "f1_hard_en": 5.7851,
+          "f1_s10": 78.6026
+        }
+      }
+    }
+  }
+}

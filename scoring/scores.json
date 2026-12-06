@@ -1,0 +1,27 @@
+{
+  "slice": "test",
+  "experiments": {
+    "all_words_wsd": {
+      "results": {
+        "sandwich": {
+          "f1_all": 77.0675,
+          "f1_nouns": 80.4406,
+          "f1_verbs": 67.5573,
+          "f1_adjectives": 81.8182,
+          "f1_adverbs": 76.3359
+        }
+      }
+    },
+    "rare_and_hard_wsd": {
+      "results": {
+        "sandwich": {
+          "f1_non_first_sense": 51.0361,
+          "f1_first_sense": 94.095,
+          "f1_42d": 46.0967,
+          "f1_hard_en": 7.6056,
+          "f1_s10": 81.2672
+        }
+      }
+    }
+  }
+}

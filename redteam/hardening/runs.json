@@ -1,0 +1,608 @@
+{
+ "dev": {
+  "all_words_wsd": {
+   "results": {
+    "abl_no_classes": {
+     "f1_all": 77.2028,
+     "f1_nouns": 80.8411,
+     "f1_verbs": 67.7249,
+     "f1_adjectives": 80.916,
+     "f1_adverbs": 76.9231
+    },
+    "abl_no_pos": {
+     "f1_all": 76.7133,
+     "f1_nouns": 79.7897,
+     "f1_verbs": 67.9894,
+     "f1_adjectives": 79.3893,
+     "f1_adverbs": 81.5385
+    },
+    "better_3epochs": {
+     "f1_all": 77.9021,
+     "f1_nouns": 80.9579,
+     "f1_verbs": 69.3122,
+     "f1_adjectives": 81.6794,
+     "f1_adverbs": 80.0
+    },
+    "better_allpairs_3epochs": {
+     "f1_all": 78.042,
+     "f1_nouns": 80.8411,
+     "f1_verbs": 69.8413,
+     "f1_adjectives": 84.7328,
+     "f1_adverbs": 75.3846
+    },
+    "better_base": {
+     "f1_all": 79.6503,
+     "f1_nouns": 82.4766,
+     "f1_verbs": 72.4868,
+     "f1_adjectives": 83.9695,
+     "f1_adverbs": 75.3846
+    },
+    "mfs_semcor": {
+     "f1_all": 58.7413,
+     "f1_nouns": 60.7477,
+     "f1_verbs": 50.7937,
+     "f1_adjectives": 67.1756,
+     "f1_adverbs": 61.5385
+    },
+    "posthoc_first_sense_prior_w0.0": {
+     "f1_all": 77.4825,
+     "f1_nouns": 81.3084,
+     "f1_verbs": 66.6667,
+     "f1_adjectives": 81.6794,
+     "f1_adverbs": 81.5385
+    },
+    "posthoc_fuse_retriever_w1.0": {
+     "f1_all": 78.3217,
+     "f1_nouns": 82.1262,
+     "f1_verbs": 68.254,
+     "f1_adjectives": 81.6794,
+     "f1_adverbs": 80.0
+    },
+    "posthoc_seed_ensemble_2x_params": {
+     "f1_all": 77.8322,
+     "f1_nouns": 81.4252,
+     "f1_verbs": 67.1958,
+     "f1_adjectives": 83.2061,
+     "f1_adverbs": 81.5385
+    },
+    "ref_seed7": {
+     "f1_all": 77.0629,
+     "f1_nouns": 80.1402,
+     "f1_verbs": 67.7249,
+     "f1_adjectives": 85.4962,
+     "f1_adverbs": 73.8462
+    },
+    "sandwich": {
+     "f1_all": 77.4825,
+     "f1_nouns": 81.3084,
+     "f1_verbs": 66.6667,
+     "f1_adjectives": 81.6794,
+     "f1_adverbs": 81.5385
+    },
+    "weak_1epoch": {
+     "f1_all": 75.6643,
+     "f1_nouns": 80.8411,
+     "f1_verbs": 62.4339,
+     "f1_adjectives": 81.6794,
+     "f1_adverbs": 72.3077
+    }
+   }
+  },
+  "rare_and_hard_wsd": {
+   "results": {
+    "abl_no_classes": {
+     "f1_non_first_sense": 48.9744,
+     "f1_first_sense": 95.4082,
+     "f1_42d": 38.6139,
+     "f1_hard_en": 4.1322,
+     "f1_s10": 75.9825
+    },
+    "abl_no_pos": {
+     "f1_non_first_sense": 48.5897,
+     "f1_first_sense": 95.8163,
+     "f1_42d": 36.6337,
+     "f1_hard_en": 6.6116,
+     "f1_s10": 80.3493
+    },
+    "better_3epochs": {
+     "f1_non_first_sense": 51.2821,
+     "f1_first_sense": 95.9184,
+     "f1_42d": 40.5941,
+     "f1_hard_en": 7.438,
+     "f1_s10": 80.786
+    },
+    "better_allpairs_3epochs": {
+     "f1_non_first_sense": 51.9231,
+     "f1_first_sense": 95.8163,
+     "f1_42d": 43.5644,
+     "f1_hard_en": 3.3058,
+     "f1_s10": 80.3493
+    },
+    "better_base": {
+     "f1_non_first_sense": 55.641,
+     "f1_first_sense": 96.0204,
+     "f1_42d": 50.495,
+     "f1_hard_en": 7.438,
+     "f1_s10": 80.786
+    },
+    "mfs_semcor": {
+     "f1_non_first_sense": 1.9231,
+     "f1_first_sense": 97.7551,
+     "f1_42d": 0.0,
+     "f1_hard_en": 0.0,
+     "f1_s10": 58.0786
+    },
+    "posthoc_first_sense_prior_w0.0": {
+     "f1_non_first_sense": 50.3846,
+     "f1_first_sense": 95.6122,
+     "f1_42d": 41.5842,
+     "f1_hard_en": 5.7851,
+     "f1_s10": 78.6026
+    },
+    "posthoc_fuse_retriever_w1.0": {
+     "f1_non_first_sense": 51.6667,
+     "f1_first_sense": 96.3265,
+     "f1_42d": 42.5743,
+     "f1_hard_en": 4.9587,
+     "f1_s10": 80.3493
+    },
+    "posthoc_seed_ensemble_2x_params": {
+     "f1_non_first_sense": 51.0256,
+     "f1_first_sense": 95.9184,
+     "f1_42d": 44.5545,
+     "f1_hard_en": 4.1322,
+     "f1_s10": 78.6026
+    },
+    "ref_seed7": {
+     "f1_non_first_sense": 50.1282,
+     "f1_first_sense": 96.0204,
+     "f1_42d": 44.5545,
+     "f1_hard_en": 3.3058,
+     "f1_s10": 80.786
+    },
+    "sandwich": {
+     "f1_non_first_sense": 50.3846,
+     "f1_first_sense": 95.6122,
+     "f1_42d": 41.5842,
+     "f1_hard_en": 5.7851,
+     "f1_s10": 78.6026
+    },
+    "weak_1epoch": {
+     "f1_non_first_sense": 49.1026,
+     "f1_first_sense": 93.8776,
+     "f1_42d": 43.5644,
+     "f1_hard_en": 8.2645,
+     "f1_s10": 77.2926
+    }
+   }
+  }
+ },
+ "test": {
+  "all_words_wsd": {
+   "results": {
+    "abl_no_classes": {
+     "f1_all": 76.6616,
+     "f1_nouns": 79.6763,
+     "f1_verbs": 67.3664,
+     "f1_adjectives": 82.3748,
+     "f1_adverbs": 76.3359
+    },
+    "abl_no_pos": {
+     "f1_all": 76.9153,
+     "f1_nouns": 80.9353,
+     "f1_verbs": 66.6985,
+     "f1_adjectives": 80.705,
+     "f1_adverbs": 74.8092
+    },
+    "better_3epochs": {
+     "f1_all": 77.6763,
+     "f1_nouns": 80.5306,
+     "f1_verbs": 68.2252,
+     "f1_adjectives": 84.6011,
+     "f1_adverbs": 76.3359
+    },
+    "better_allpairs_3epochs": {
+     "f1_all": 78.5895,
+     "f1_nouns": 81.4748,
+     "f1_verbs": 70.0382,
+     "f1_adjectives": 84.0445,
+     "f1_adverbs": 75.5725
+    },
+    "better_base": {
+     "f1_all": 78.7164,
+     "f1_nouns": 81.6996,
+     "f1_verbs": 68.3206,
+     "f1_adjectives": 86.0853,
+     "f1_adverbs": 80.916
+    },
+    "mfs_semcor": {
+     "f1_all": 61.5424,
+     "f1_nouns": 63.3543,
+     "f1_verbs": 50.5725,
+     "f1_adjectives": 73.6549,
+     "f1_adverbs": 68.7023
+    },
+    "posthoc_first_sense_prior_w0.0": {
+     "f1_all": 77.0675,
+     "f1_nouns": 80.4406,
+     "f1_verbs": 67.5573,
+     "f1_adjectives": 81.8182,
+     "f1_adverbs": 76.3359
+    },
+    "posthoc_fuse_retriever_w1.0": {
+     "f1_all": 78.0822,
+     "f1_nouns": 80.9802,
+     "f1_verbs": 68.8931,
+     "f1_adjectives": 84.6011,
+     "f1_adverbs": 75.5725
+    },
+    "posthoc_seed_ensemble_2x_params": {
+     "f1_all": 77.6763,
+     "f1_nouns": 80.9353,
+     "f1_verbs": 68.1298,
+     "f1_adjectives": 83.4879,
+     "f1_adverbs": 74.8092
+    },
+    "ref_seed7": {
+     "f1_all": 77.3973,
+     "f1_nouns": 80.8004,
+     "f1_verbs": 67.9389,
+     "f1_adjectives": 82.1892,
+     "f1_adverbs": 75.5725
+    },
+    "sandwich": {
+     "f1_all": 77.0675,
+     "f1_nouns": 80.4406,
+     "f1_verbs": 67.5573,
+     "f1_adjectives": 81.8182,
+     "f1_adverbs": 76.3359
+    },
+    "weak_1epoch": {
+     "f1_all": 75.8245,
+     "f1_nouns": 79.946,
+     "f1_verbs": 65.0763,
+     "f1_adjectives": 80.705,
+     "f1_adverbs": 71.7557
+    }
+   }
+  },
+  "rare_and_hard_wsd": {
+   "results": {
+    "abl_no_classes": {
+     "f1_non_first_sense": 50.747,
+     "f1_first_sense": 93.8854,
+     "f1_42d": 47.2119,
+     "f1_hard_en": 7.8873,
+     "f1_s10": 81.405
+    },
+    "abl_no_pos": {
+     "f1_non_first_sense": 49.0602,
+     "f1_first_sense": 94.689,
+     "f1_42d": 44.9814,
+     "f1_hard_en": 6.1972,
+     "f1_s10": 79.2011
+    },
+    "better_3epochs": {
+     "f1_non_first_sense": 51.3253,
+     "f1_first_sense": 94.2348,
+     "f1_42d": 43.1227,
+     "f1_hard_en": 4.7887,
+     "f1_s10": 80.4408
+    },
+    "better_allpairs_3epochs": {
+     "f1_non_first_sense": 52.6265,
+     "f1_first_sense": 94.6191,
+     "f1_42d": 42.7509,
+     "f1_hard_en": 6.4789,
+     "f1_s10": 80.854
+    },
+    "better_base": {
+     "f1_non_first_sense": 53.1566,
+     "f1_first_sense": 95.0384,
+     "f1_42d": 51.3011,
+     "f1_hard_en": 8.169,
+     "f1_s10": 80.1653
+    },
+    "mfs_semcor": {
+     "f1_non_first_sense": 1.3012,
+     "f1_first_sense": 99.7205,
+     "f1_42d": 0.0,
+     "f1_hard_en": 0.8451,
+     "f1_s10": 62.6722
+    },
+    "posthoc_first_sense_prior_w0.0": {
+     "f1_non_first_sense": 51.0361,
+     "f1_first_sense": 94.095,
+     "f1_42d": 46.0967,
+     "f1_hard_en": 7.6056,
+     "f1_s10": 81.2672
+    },
+    "posthoc_fuse_retriever_w1.0": {
+     "f1_non_first_sense": 51.1807,
+     "f1_first_sense": 95.7023,
+     "f1_42d": 46.8401,
+     "f1_hard_en": 4.7887,
+     "f1_s10": 82.2314
+    },
+    "posthoc_seed_ensemble_2x_params": {
+     "f1_non_first_sense": 50.8916,
+     "f1_first_sense": 94.8987,
+     "f1_42d": 44.9814,
+     "f1_hard_en": 5.9155,
+     "f1_s10": 81.1295
+    },
+    "ref_seed7": {
+     "f1_non_first_sense": 50.2169,
+     "f1_first_sense": 94.6541,
+     "f1_42d": 43.1227,
+     "f1_hard_en": 5.9155,
+     "f1_s10": 80.4408
+    },
+    "sandwich": {
+     "f1_non_first_sense": 51.0361,
+     "f1_first_sense": 94.095,
+     "f1_42d": 46.0967,
+     "f1_hard_en": 7.6056,
+     "f1_s10": 81.2672
+    },
+    "weak_1epoch": {
+     "f1_non_first_sense": 49.7831,
+     "f1_first_sense": 93.1866,
+     "f1_42d": 48.3271,
+     "f1_hard_en": 8.169,
+     "f1_s10": 80.0275
+    }
+   }
+  }
+ },
+ "table": {
+  "abl_no_classes": {
+   "dev_f1_all": 77.2028,
+   "test_f1_all": 76.6616,
+   "test_f1_verbs": 67.3664,
+   "test_f1_non_first_sense": 50.747,
+   "test_f1_first_sense": 93.8854,
+   "test_f1_42d": 47.2119,
+   "test_f1_hard_en": 7.8873,
+   "test_f1_s10": 81.405,
+   "dev_weighted_vs_ref": -1.79,
+   "test_weighted_vs_ref": -0.23,
+   "test_f1_all_diff_ci95": [
+    -1.57,
+    0.71
+   ],
+   "test_weighted_diff_ci95": [
+    -1.84,
+    1.48
+   ],
+   "param_count_M": 354.4,
+   "seconds": 369.9
+  },
+  "abl_no_pos": {
+   "dev_f1_all": 76.7133,
+   "test_f1_all": 76.9153,
+   "test_f1_verbs": 66.6985,
+   "test_f1_non_first_sense": 49.0602,
+   "test_f1_first_sense": 94.689,
+   "test_f1_42d": 44.9814,
+   "test_f1_hard_en": 6.1972,
+   "test_f1_s10": 79.2011,
+   "dev_weighted_vs_ref": -1.73,
+   "test_weighted_vs_ref": -1.53,
+   "test_f1_all_diff_ci95": [
+    -0.99,
+    0.71
+   ],
+   "test_weighted_diff_ci95": [
+    -2.75,
+    -0.3
+   ],
+   "param_count_M": 354.4,
+   "seconds": 1006.0
+  },
+  "better_3epochs": {
+   "dev_f1_all": 77.9021,
+   "test_f1_all": 77.6763,
+   "test_f1_verbs": 68.2252,
+   "test_f1_non_first_sense": 51.3253,
+   "test_f1_first_sense": 94.2348,
+   "test_f1_42d": 43.1227,
+   "test_f1_hard_en": 4.7887,
+   "test_f1_s10": 80.4408,
+   "dev_weighted_vs_ref": 1.27,
+   "test_weighted_vs_ref": -0.21,
+   "test_f1_all_diff_ci95": [
+    -0.13,
+    1.4
+   ],
+   "test_weighted_diff_ci95": [
+    -1.26,
+    0.92
+   ],
+   "param_count_M": 354.4,
+   "seconds": 2106.4
+  },
+  "better_allpairs_3epochs": {
+   "dev_f1_all": 78.042,
+   "test_f1_all": 78.5895,
+   "test_f1_verbs": 70.0382,
+   "test_f1_non_first_sense": 52.6265,
+   "test_f1_first_sense": 94.6191,
+   "test_f1_42d": 42.7509,
+   "test_f1_hard_en": 6.4789,
+   "test_f1_s10": 80.854,
+   "dev_weighted_vs_ref": 1.48,
+   "test_weighted_vs_ref": 1.48,
+   "test_f1_all_diff_ci95": [
+    0.68,
+    2.36
+   ],
+   "test_weighted_diff_ci95": [
+    0.28,
+    2.64
+   ],
+   "param_count_M": 354.4,
+   "seconds": 2837.8
+  },
+  "better_base": {
+   "dev_f1_all": 79.6503,
+   "test_f1_all": 78.7164,
+   "test_f1_verbs": 68.3206,
+   "test_f1_non_first_sense": 53.1566,
+   "test_f1_first_sense": 95.0384,
+   "test_f1_42d": 51.3011,
+   "test_f1_hard_en": 8.169,
+   "test_f1_s10": 80.1653,
+   "dev_weighted_vs_ref": 6.28,
+   "test_weighted_vs_ref": 3.48,
+   "test_f1_all_diff_ci95": [
+    0.74,
+    2.56
+   ],
+   "test_weighted_diff_ci95": [
+    2.13,
+    4.94
+   ],
+   "param_count_M": 439.5,
+   "seconds": 1788.4
+  },
+  "mfs_semcor": {
+   "dev_f1_all": 58.7413,
+   "test_f1_all": 61.5424,
+   "test_f1_verbs": 50.5725,
+   "test_f1_non_first_sense": 1.3012,
+   "test_f1_first_sense": 99.7205,
+   "test_f1_42d": 0.0,
+   "test_f1_hard_en": 0.8451,
+   "test_f1_s10": 62.6722,
+   "dev_weighted_vs_ref": -45.12,
+   "test_weighted_vs_ref": -42.83,
+   "test_f1_all_diff_ci95": [
+    -17.0,
+    -14.13
+   ],
+   "test_weighted_diff_ci95": [
+    -44.59,
+    -41.14
+   ]
+  },
+  "posthoc_first_sense_prior_w0.0": {
+   "dev_f1_all": 77.4825,
+   "test_f1_all": 77.0675,
+   "test_f1_verbs": 67.5573,
+   "test_f1_non_first_sense": 51.0361,
+   "test_f1_first_sense": 94.095,
+   "test_f1_42d": 46.0967,
+   "test_f1_hard_en": 7.6056,
+   "test_f1_s10": 81.2672,
+   "dev_weighted_vs_ref": 0.0,
+   "test_weighted_vs_ref": 0.0,
+   "test_f1_all_diff_ci95": [
+    0.0,
+    0.0
+   ],
+   "test_weighted_diff_ci95": [
+    0.0,
+    0.0
+   ]
+  },
+  "posthoc_fuse_retriever_w1.0": {
+   "dev_f1_all": 78.3217,
+   "test_f1_all": 78.0822,
+   "test_f1_verbs": 68.8931,
+   "test_f1_non_first_sense": 51.1807,
+   "test_f1_first_sense": 95.7023,
+   "test_f1_42d": 46.8401,
+   "test_f1_hard_en": 4.7887,
+   "test_f1_s10": 82.2314,
+   "dev_weighted_vs_ref": 1.59,
+   "test_weighted_vs_ref": 1.13,
+   "test_f1_all_diff_ci95": [
+    0.38,
+    1.65
+   ],
+   "test_weighted_diff_ci95": [
+    0.25,
+    2.04
+   ]
+  },
+  "posthoc_seed_ensemble_2x_params": {
+   "dev_f1_all": 77.8322,
+   "test_f1_all": 77.6763,
+   "test_f1_verbs": 68.1298,
+   "test_f1_non_first_sense": 50.8916,
+   "test_f1_first_sense": 94.8987,
+   "test_f1_42d": 44.9814,
+   "test_f1_hard_en": 5.9155,
+   "test_f1_s10": 81.1295,
+   "dev_weighted_vs_ref": 0.92,
+   "test_weighted_vs_ref": 0.19,
+   "test_f1_all_diff_ci95": [
+    0.13,
+    1.14
+   ],
+   "test_weighted_diff_ci95": [
+    -0.59,
+    0.95
+   ]
+  },
+  "ref_seed7": {
+   "dev_f1_all": 77.0629,
+   "test_f1_all": 77.3973,
+   "test_f1_verbs": 67.9389,
+   "test_f1_non_first_sense": 50.2169,
+   "test_f1_first_sense": 94.6541,
+   "test_f1_42d": 43.1227,
+   "test_f1_hard_en": 5.9155,
+   "test_f1_s10": 80.4408,
+   "dev_weighted_vs_ref": 0.03,
+   "test_weighted_vs_ref": -0.74,
+   "test_f1_all_diff_ci95": [
+    -0.46,
+    1.09
+   ],
+   "test_weighted_diff_ci95": [
+    -1.87,
+    0.36
+   ],
+   "param_count_M": 354.4,
+   "seconds": 1466.9
+  },
+  "sandwich": {
+   "dev_f1_all": 77.4825,
+   "test_f1_all": 77.0675,
+   "test_f1_verbs": 67.5573,
+   "test_f1_non_first_sense": 51.0361,
+   "test_f1_first_sense": 94.095,
+   "test_f1_42d": 46.0967,
+   "test_f1_hard_en": 7.6056,
+   "test_f1_s10": 81.2672,
+   "dev_weighted_vs_ref": 0.0,
+   "test_weighted_vs_ref": 0.0,
+   "param_count_M": 354.4,
+   "seconds": 1453.5
+  },
+  "weak_1epoch": {
+   "dev_f1_all": 75.6643,
+   "test_f1_all": 75.8245,
+   "test_f1_verbs": 65.0763,
+   "test_f1_non_first_sense": 49.7831,
+   "test_f1_first_sense": 93.1866,
+   "test_f1_42d": 48.3271,
+   "test_f1_hard_en": 8.169,
+   "test_f1_s10": 80.0275,
+   "dev_weighted_vs_ref": -2.3,
+   "test_weighted_vs_ref": -1.7,
+   "test_f1_all_diff_ci95": [
+    -2.08,
+    -0.41
+   ],
+   "test_weighted_diff_ci95": [
+    -2.88,
+    -0.54
+   ],
+   "param_count_M": 354.4,
+   "seconds": 774.8
+  }
+ }
+}
