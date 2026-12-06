@@ -1,8 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: pending
-gpus: 0
+action: submit
+gpus: 2
 test: false
 milestone: core_claim_plus
-notes: ""
+notes: "Resubmission of the final hardening job after a lost worker (previous job stuck unscheduled). Resumes from saved epochs: reference nv encoder from epoch 6, seed-7 nv from epoch 4; weak_1epoch and smoke already done. Then no-classes and optional no-POS ablations, scoring of reference, variants and shortcuts."
