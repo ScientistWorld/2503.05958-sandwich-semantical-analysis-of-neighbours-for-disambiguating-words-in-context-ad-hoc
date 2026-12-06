@@ -4,22 +4,22 @@
     "all_words_wsd": {
       "results": {
         "sandwich": {
-          "f1_all": 77.4825,
-          "f1_nouns": 81.3084,
-          "f1_verbs": 66.6667,
-          "f1_adjectives": 81.6794,
-          "f1_adverbs": 81.5385
+          "f1_all": 77.7622,
+          "f1_nouns": 81.0748,
+          "f1_verbs": 68.5185,
+          "f1_adjectives": 83.9695,
+          "f1_adverbs": 75.3846
         }
       }
     },
     "rare_and_hard_wsd": {
       "results": {
         "sandwich": {
-          "f1_non_first_sense": 50.3846,
-          "f1_first_sense": 95.6122,
-          "f1_42d": 41.5842,
-          "f1_hard_en": 5.7851,
-          "f1_s10": 78.6026
+          "f1_non_first_sense": 50.8974,
+          "f1_first_sense": 95.102,
+          "f1_42d": 39.604,
+          "f1_hard_en": 6.6116,
+          "f1_s10": 77.2926
         }
       }
     }

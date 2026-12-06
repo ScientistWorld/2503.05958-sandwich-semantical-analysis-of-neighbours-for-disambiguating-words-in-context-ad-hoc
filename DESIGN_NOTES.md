@@ -1,3 +1,5 @@
+> **Historical (superseded).** This file describes an earlier version of the gym (WordNet-example substitute data, coverage and parameter-count metrics). The current gym is described in `briefing/`, `scoring/` and `HARDENING.md`.
+
 # Train/Test Evaluation Design Notes
 
 ## Checked

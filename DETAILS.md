@@ -47,10 +47,13 @@ test instances are not the lemma's most frequent sense, the 42D instances
 never are, and on the hardEN instances the most-frequent-sense baseline is
 below 1 % accuracy.
 
-Resource limit: the whole system may use at most 450 M parameters in total
-(all models used at inference, embeddings included), may not call external
-services or large language models, and must not train on dev or test
-instances' answers (see `scoring/CONSTRAINTS.md`).
+Resource limit: the whole system may use at most 360 M parameters in total
+(all models used at inference, embeddings included; the reference system
+uses 354 M), may not call external services or large language models, and
+must not train on dev or test instances' answers (see
+`scoring/CONSTRAINTS.md`). The budget makes the comparison one of methods at
+equal model size: a larger pretrained encoder is not, by itself, a better
+method here.
 
 ---
 
@@ -77,18 +80,29 @@ four components:
    Σ_j (E_v(d_j) + E_v̄(d_j)) δ_j over its class, with
    δ_j = softmax_j(2 |E_v(d_j) + E_v̄(d_j) − 1|); the best class wins.
 
-Training follows the paper: AdamW, lr 2e-5, weight decay 0.01, batch 64,
-cosine annealing, gradient clipping 1, binary cross-entropy with logits, on
-SemCor. Scaled to the compute budget: 2 epochs instead of 10, class-encoder
-pairs subsampled to 800k per encoder, at most 8 nodes per neighbourhood (6
-used per class), sentences truncated to 64 words each side of the target and
-256 tokens. BabelNet (licence-gated) is replaced by WordNet 3.0, BabelNet's
-English core. 352 M parameters including embeddings (the paper counts 44 M
-per DeBERTa-v3-small backbone without embeddings).
+Training follows the paper (Section 3.2, Table 7): AdamW, lr 2e-5, weight
+decay 0.01, batch 64, 10 epochs, cosine annealing, gradient clipping 1, binary
+cross-entropy with logits, every sampled pair of SemCor (378k retriever pairs,
+1.41M noun+verb and 0.85M noun+adjective+adverb class pairs). The paper
+evaluates on the development set during training and keeps the best model;
+here each encoder is evaluated on the dev split after every epoch and its best
+epoch is kept. Remaining departures, for compute or licensing: at most 8 nodes
+per neighbourhood (6 used per class), sentences truncated to 64 words each
+side of the target and 256 tokens, and BabelNet (licence-gated) replaced by
+WordNet 3.0, BabelNet's English core. The paper also trains its retriever
+on the Raganato et al. evaluation datasets; here those are the dev and test
+documents, so only SemCor is used. Scoring is strict WordNet-synset
+matching on the amended annotation of Maru et al. (2022), whereas the paper
+maps predictions to BabelNet synsets and counts any overlap as correct, so
+the paper's numbers are higher than this setup can reach. 354 M parameters
+including embeddings (the paper counts 44 M per DeBERTa-v3-small backbone
+without embeddings).
 
-Run: `scripts/method.sh` (writes `outputs/sandwich/predictions.jsonl`, the
-per-candidate scores in `scores_dump.jsonl`, and checkpoints in
-`checkpoints/sandwich/`).
+Run: `scripts/method.sh` (about 2.5 h on one H200; writes
+`outputs/sandwich/predictions.jsonl`, the per-candidate scores in
+`scores_dump.jsonl`, the selected epochs in `run_config.json`, and
+checkpoints in `checkpoints/sandwich/`). Rerunning it resumes an interrupted
+encoder from its last finished epoch.
 
 ---
 
@@ -138,13 +152,20 @@ the standard WSD scorer). Higher is better for every metric.
 |---|---|---|
 | `f1_non_first_sense` | 1.0 | gold is not WordNet's first (most frequent) sense |
 | `f1_first_sense` | 0.5 | gold is WordNet's first sense |
-| `f1_42d` | 0.4 | 42D rare-sense set |
-| `f1_hard_en` | 0.4 | hardEN instances |
+| `f1_42d` | 0.2 | 42D rare-sense set (a subset of the non-first-sense slice) |
+| `f1_hard_en` | 0.1 | hardEN instances (mostly inside the non-first-sense slice) |
 | `f1_s10` | 0.2 | SemEval-2010 domain set |
 
 The ranking sums, over experiments and metrics, weight × coefficient × the
 improvement over the reference method, each metric's improvement divided by
-its spread across ranked attempts.
+its spread across ranked attempts. 42D and hardEN carry low coefficients
+because they are small (269 and 355 test instances) and already inside the
+non-first-sense slice. On them, two training seeds of the same system differ
+by 2–3 points.
+
+Noise: two seeds of the reference configuration differ by about 0.2–0.5
+points on `f1_all` and about 1 point on `f1_non_first_sense`. Improvements
+smaller than that are not distinguishable from seed noise.
 
 ---
 

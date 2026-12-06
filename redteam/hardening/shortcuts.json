@@ -61,9 +61,9 @@
    "all_words_wsd": {
     "results": {
      "sandwich": {
-      "f1_all": 48.8331,
-      "f1_nouns": 50.0,
-      "f1_verbs": 37.7863,
+      "f1_all": 48.6809,
+      "f1_nouns": 49.9101,
+      "f1_verbs": 37.4046,
       "f1_adjectives": 64.564,
       "f1_adverbs": 52.6718
      }
@@ -72,11 +72,11 @@
    "rare_and_hard_wsd": {
     "results": {
      "sandwich": {
-      "f1_non_first_sense": 25.9277,
-      "f1_first_sense": 64.71,
-      "f1_42d": 25.6506,
-      "f1_hard_en": 18.3099,
-      "f1_s10": 54.5455
+      "f1_non_first_sense": 25.494,
+      "f1_first_sense": 64.7799,
+      "f1_42d": 24.9071,
+      "f1_hard_en": 17.1831,
+      "f1_s10": 54.6832
      }
     }
    }
@@ -89,9 +89,9 @@
    "all_words_wsd": {
     "results": {
      "sandwich": {
-      "f1_all": 61.796,
-      "f1_nouns": 63.3094,
-      "f1_verbs": 51.145,
+      "f1_all": 61.5931,
+      "f1_nouns": 63.0396,
+      "f1_verbs": 50.9542,
       "f1_adjectives": 74.5826,
       "f1_adverbs": 68.7023
      }
@@ -100,11 +100,11 @@
    "rare_and_hard_wsd": {
     "results": {
      "sandwich": {
-      "f1_non_first_sense": 9.6386,
-      "f1_first_sense": 94.7939,
-      "f1_42d": 7.0632,
+      "f1_non_first_sense": 9.1084,
+      "f1_first_sense": 94.9686,
+      "f1_42d": 6.6914,
       "f1_hard_en": 3.9437,
-      "f1_s10": 63.0854
+      "f1_s10": 63.4986
      }
     }
    }
@@ -341,22 +341,22 @@
    "all_words_wsd": {
     "results": {
      "sandwich": {
-      "f1_all": 77.0675,
-      "f1_nouns": 80.4406,
-      "f1_verbs": 67.5573,
-      "f1_adjectives": 81.8182,
-      "f1_adverbs": 76.3359
+      "f1_all": 77.6256,
+      "f1_nouns": 80.8453,
+      "f1_verbs": 68.0344,
+      "f1_adjectives": 82.3748,
+      "f1_adverbs": 80.1527
      }
     }
    },
    "rare_and_hard_wsd": {
     "results": {
      "sandwich": {
-      "f1_non_first_sense": 51.0361,
-      "f1_first_sense": 94.095,
-      "f1_42d": 46.0967,
-      "f1_hard_en": 7.6056,
-      "f1_s10": 81.2672
+      "f1_non_first_sense": 51.7108,
+      "f1_first_sense": 94.13,
+      "f1_42d": 42.3792,
+      "f1_hard_en": 6.1972,
+      "f1_s10": 81.6804
      }
     }
    }
@@ -369,22 +369,22 @@
    "all_words_wsd": {
     "results": {
      "sandwich": {
-      "f1_all": 77.0675,
-      "f1_nouns": 80.4406,
-      "f1_verbs": 67.5573,
-      "f1_adjectives": 81.8182,
-      "f1_adverbs": 76.3359
+      "f1_all": 77.6256,
+      "f1_nouns": 80.8453,
+      "f1_verbs": 68.0344,
+      "f1_adjectives": 82.3748,
+      "f1_adverbs": 80.1527
      }
     }
    },
    "rare_and_hard_wsd": {
     "results": {
      "sandwich": {
-      "f1_non_first_sense": 51.0361,
-      "f1_first_sense": 94.095,
-      "f1_42d": 46.0967,
-      "f1_hard_en": 7.6056,
-      "f1_s10": 81.2672
+      "f1_non_first_sense": 51.7108,
+      "f1_first_sense": 94.13,
+      "f1_42d": 42.3792,
+      "f1_hard_en": 6.1972,
+      "f1_s10": 81.6804
      }
     }
    }
@@ -425,22 +425,22 @@
    "all_words_wsd": {
     "results": {
      "sandwich": {
-      "f1_all": 76.484,
-      "f1_nouns": 80.7104,
-      "f1_verbs": 64.6947,
-      "f1_adjectives": 82.5603,
-      "f1_adverbs": 74.0458
+      "f1_all": 76.5094,
+      "f1_nouns": 80.8453,
+      "f1_verbs": 63.8359,
+      "f1_adjectives": 83.1169,
+      "f1_adverbs": 77.0992
      }
     }
    },
    "rare_and_hard_wsd": {
     "results": {
      "sandwich": {
-      "f1_non_first_sense": 49.2048,
-      "f1_first_sense": 94.689,
-      "f1_42d": 46.4684,
-      "f1_hard_en": 7.6056,
-      "f1_s10": 81.405
+      "f1_non_first_sense": 49.4458,
+      "f1_first_sense": 93.8854,
+      "f1_42d": 43.1227,
+      "f1_hard_en": 5.3521,
+      "f1_s10": 80.0275
      }
     }
    }
