@@ -1,8 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 2
+action: pending
+gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Resubmit after fixing a token-cache bug (glosses were replaced by sentences). Adds decode log + smoke gate. Reference SANDWiCH + Table 3 ablations + weaker/better variants on 2 GPUs, then scoring and shortcut replay."
+notes: ""

@@ -1,73 +1,150 @@
 # Overview
 
-SANDWiCH is a word sense disambiguation framework that uses a semantic network to group candidate senses with their nearby concepts, then discriminates among those sense clusters rather than isolated glosses. The paper reports state-of-the-art English and multilingual WSD results, plus a parameter-efficiency claim relative to larger prior systems.
-
-This workspace implements the core English claim on an accessible WordNet-based benchmark: a most-frequent-sense baseline and a SANDWiCH-style method are trained and evaluated through reusable scripts, with metrics written to `scoring/scores.json`.
+English all-words word sense disambiguation with a fixed WordNet 3.0 sense
+inventory. Systems train on SemCor and are scored on held-out documents of
+the standard Senseval/SemEval all-words benchmarks and on the harder rare-
+sense and hard-case sets of Maru et al. (2022). The reference system is a
+reproduction of SANDWiCH (Guzman-Olivares, Quijano-Sanchez and Liberatore,
+2025), which classifies clusters of related senses in a sense-separable
+semantic graph; see `briefing/method.md`. The problem and the scoring are in
+`briefing/problem.md` and `briefing/evaluation.md`.
 
 ---
 
 # Problem
 
-The task is all-words word sense disambiguation (WSD): given a sentence, a target word in that sentence, its part of speech, and a finite inventory of candidate senses, select the sense that matches the target word's contextual meaning.
+English all-words word sense disambiguation (WSD). Given a sentence, one
+target word in it (lemma and part of speech) and the fixed inventory of
+WordNet 3.0 senses for that lemma and part of speech, pick the sense the word
+has in that sentence.
 
-This reproduction uses an accessible English benchmark built from WordNet example sentences because the paper's BabelNet 5.0 dump is gated/licensed and cannot be redistributed in this gym. Each instance contains:
+Data (all in the public Raganato et al. 2017 format, converted to JSON Lines):
 
-- a sentence with the target word marked by `[D] ... [D]`;
-- the lemma and part of speech;
-- the gold WordNet synset;
-- all WordNet candidate synsets for that lemma and part of speech;
-- auxiliary lexical-resource metadata for candidate senses, when available.
+- **Training**: SemCor 3.0, 226,036 sense-annotated content words
+  (`data/downloads/semcor_train.jsonl`, built by `python -m data.prepare_semcor`
+  after `scripts/download.sh`). Any other annotated corpus, and any use of the
+  evaluation instances' answers, is out of bounds.
+- **Evaluation pool**: the standard English all-words benchmarks Senseval-2,
+  Senseval-3, SemEval-2007, SemEval-2013 and SemEval-2015, plus the harder
+  SemEval-2010 domain set and the 42D rare-sense set, in the amended
+  annotation of Maru et al. (2022). Whole documents are split between a
+  visible **dev** split (`data/wsd/dev.jsonl`, 1,760 instances, with gold
+  senses) and a hidden **test** split (`data/wsd/test.jsonl`, 4,937 instances,
+  inputs only). Every source dataset has documents on both sides.
+- **Knowledge resource**: WordNet 3.0 through NLTK
+  (`data/downloads/nltk_data`): definitions, examples, lemma names and the
+  relation graph.
 
-The problem remains non-trivial because every evaluated lemma has at least two candidate senses and the baseline must choose among the same candidate inventory.
+Each instance has `id`, `source` (dataset), `doc`, `lemma`, `pos` (`n`, `v`,
+`a`, `r`), `tokens` (the whole sentence), `target_index` (position of the
+target in `tokens`) and `candidates` (WordNet synset names, in WordNet's own
+sense order). Dev instances also carry `gold` (one or more correct synsets)
+and `hard` (the instance is in the hardEN subset of Maru et al.: the cases
+every state-of-the-art system of 2022 got wrong).
+
+The problem is hard where the context, not frequency, decides: a third of the
+test instances are not the lemma's most frequent sense, the 42D instances
+never are, and on the hardEN instances the most-frequent-sense baseline is
+below 1 % accuracy.
+
+Resource limit: the whole system may use at most 450 M parameters in total
+(all models used at inference, embeddings included), may not call external
+services or large language models, and must not train on dev or test
+instances' answers (see `scoring/CONSTRAINTS.md`).
 
 ---
 
-# Method
+# Method (reference: SANDWiCH)
 
-SANDWiCH reframes WSD from choosing an isolated sense to choosing a sense neighborhood/class in a semantic graph.
+SANDWiCH turns WSD into discriminating clusters of senses in a semantic graph
+instead of isolated definitions. `method/sandwich.py` implements the paper's
+four components:
 
-The implemented pipeline follows the paper's computational steps at reduced scale:
+1. **Sense-separable graph [C1]** (`method/graph.py`): every candidate sense
+   d_i of the target word gets its immediate WordNet neighbourhood N(d_i)
+   (d_i plus synsets one semantic relation away, same POS). Nodes shared by
+   the neighbourhoods of two candidates are removed, so the classes are
+   disjoint (the paper's sense-separability condition).
+2. **Coarse retrieval**: a DeBERTa-v3-xsmall cross-encoder scores
+   (sentence with the target marked by `[D]`, candidate definition) pairs and
+   keeps the top K = 30 candidates.
+3. **Neighbourhood-expanded, POS-separated class encoders [C2, C3]**: two
+   DeBERTa-v3-small cross-encoders, E_v trained on noun+verb instances and
+   E_v̄ on noun+adjective+adverb instances. Training pairs come from the
+   neighbourhoods of the correct sense (label 1) and of incorrect senses
+   (label 0, sampled 1:1); every node of a class shares its label.
+4. **Class score [C4]**: for each retrieved candidate,
+   Σ_j (E_v(d_j) + E_v̄(d_j)) δ_j over its class, with
+   δ_j = softmax_j(2 |E_v(d_j) + E_v̄(d_j) − 1|); the best class wins.
 
-1. Build candidate senses for each target lemma and part of speech.
-2. Build immediate semantic neighborhoods from the graph around each candidate sense.
-3. Enforce sense separability by removing shared neighborhood nodes across candidate classes for the same target.
-4. Train a coarse cross-encoder to score sentence/direct-sense pairs and rank candidate senses.
-5. Train two POS-separated cross-encoders on neighborhood-expanded examples: nouns+verbs and nouns+adjectives+adverbs.
-6. At inference, score every node in a candidate's neighborhood with both POS-separated encoders.
-7. Compute the paper's confidence-weighted class score and select the highest-scoring class.
+Training follows the paper: AdamW, lr 2e-5, weight decay 0.01, batch 64,
+cosine annealing, gradient clipping 1, binary cross-entropy with logits, on
+SemCor. Scaled to the compute budget: 2 epochs instead of 10, class-encoder
+pairs subsampled to 800k per encoder, at most 8 nodes per neighbourhood (6
+used per class), sentences truncated to 64 words each side of the target and
+256 tokens. BabelNet (licence-gated) is replaced by WordNet 3.0, BabelNet's
+English core. 352 M parameters including embeddings (the paper counts 44 M
+per DeBERTa-v3-small backbone without embeddings).
 
-Deviation: WordNet substitutes for BabelNet because BabelNet dumps and derived graph products are license-gated. The method still uses a lexical semantic graph, separable sense neighborhoods, neighborhood-expanded training labels, POS-separated cross-encoders, and confidence-weighted class scoring.
-
-Deviation: `bert-base-uncased` substitutes for DeBERTa-v3-small in the first submitted run because it is already present in the shared model cache and is one of the backbone families evaluated in the paper. The algorithmic pipeline is unchanged.
+Run: `scripts/method.sh` (writes `outputs/sandwich/predictions.jsonl`, the
+per-candidate scores in `scores_dump.jsonl`, and checkpoints in
+`checkpoints/sandwich/`).
 
 ---
 
 # Evaluation
 
-Evaluation reads prediction artifacts written by a method or baseline. It does not import or execute any submitted solution implementation.
+A method writes one file, `outputs/<method_name>/predictions.jsonl`, with one
+JSON object per instance of **both** `data/wsd/dev.jsonl` and
+`data/wsd/test.jsonl`:
 
-Required prediction format is JSON Lines with one object per instance:
+```json
+{"id": "senseval2.d001.s012.t004", "prediction": "bank.n.02"}
+```
 
-- `id`: instance id;
-- `lemma`: target lemma;
-- `pos`: WordNet POS tag (`n`, `v`, `a`, or `r`);
-- `gold`: gold synset id;
-- `prediction`: predicted synset id;
-- `num_candidates`: size of the candidate set.
+`prediction` must be one of that instance's `candidates`. No other field is
+read. `outputs/sandwich/` is the primary submission slot: it is always scored,
+and scored as failed when absent. Every other `outputs/<name>/predictions.jsonl`
+is scored too.
 
-Metrics:
+- `scripts/evaluate_train.sh` scores the dev split into `scoring/scores_train.json`.
+- `scripts/evaluate_test.sh` scores the hidden test split into
+  `scoring/scores_test.json` (the scorer and the answer key are not visible).
+- `scripts/evaluate.sh` runs whichever of the two is available.
 
-- `f1_all`: micro F1/accuracy over all target instances, reported as a percentage;
-- `f1_nouns`: percentage accuracy over noun instances;
-- `f1_verbs`: percentage accuracy over verb instances;
-- `f1_adjectives`: percentage accuracy over adjective instances;
-- `f1_adverbs`: percentage accuracy over adverb instances;
-- `balanced_pos_accuracy`: mean accuracy over the nonempty POS slices;
-- `high_ambiguity_accuracy`: accuracy on instances with at least five candidate senses;
-- `coverage`: percentage of instances for which a prediction is emitted;
-- `param_count_M`: approximate trainable model parameter count in millions, used as a resource-use constraint metric.
+A run **fails**, and gets 0 on every metric of every experiment, when its file
+is missing or unreadable, a line is not a JSON object with string `id` and
+`prediction`, an id appears twice or is not a dev/test instance, an instance
+of the scored split has no prediction, or a prediction is not one of the
+instance's candidate synsets.
 
-A submission supports the core benchmark objective when it improves `f1_all` over the diagnostic baseline while preserving full prediction coverage and reporting model size.
+All metrics are accuracies in percent (a prediction is correct when it is one
+of the gold synsets; with one prediction per instance this equals the F1 of
+the standard WSD scorer). Higher is better for every metric.
+
+`all_words_wsd` (weight 0.6) — instances from Senseval-2/3 and SemEval-2007/2013/2015:
+
+| metric | coefficient | slice |
+|---|---|---|
+| `f1_all` | 1.0 | all of them |
+| `f1_nouns` | 0.15 | nouns |
+| `f1_verbs` | 0.25 | verbs |
+| `f1_adjectives` | 0.1 | adjectives |
+| `f1_adverbs` | 0.05 | adverbs |
+
+`rare_and_hard_wsd` (weight 0.4) — every instance of the split:
+
+| metric | coefficient | slice |
+|---|---|---|
+| `f1_non_first_sense` | 1.0 | gold is not WordNet's first (most frequent) sense |
+| `f1_first_sense` | 0.5 | gold is WordNet's first sense |
+| `f1_42d` | 0.4 | 42D rare-sense set |
+| `f1_hard_en` | 0.4 | hardEN instances |
+| `f1_s10` | 0.2 | SemEval-2010 domain set |
+
+The ranking sums, over experiments and metrics, weight × coefficient × the
+improvement over the reference method, each metric's improvement divided by
+its spread across ranked attempts.
 
 ---
 
