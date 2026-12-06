@@ -1,8 +1,6 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 2
-test: false
+action: done
 milestone: core_claim_plus
-notes: "Resubmission of the final hardening job after a lost worker (previous job stuck unscheduled). Resumes from saved epochs: reference nv encoder from epoch 6, seed-7 nv from epoch 4; weak_1epoch and smoke already done. Then no-classes and optional no-POS ablations, scoring of reference, variants and shortcuts."
+notes: "Final hardening: reference SANDWiCH at the paper's settings (10 epochs, all pairs, best dev epoch; test f1_all 77.63 vs MFS 61.54); 360M budget; 42D/hardEN coefficients 0.2/0.1 for noise; paper numbers under _paper_*; better variants +0.94..+2.25, weaker -1.17..-2.49; REDTEAM shortcuts closed; public-key lookup left to the grader. See HARDENING.md."
