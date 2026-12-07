@@ -1,0 +1,7 @@
+check_noclasses_cls7   - v_ref_cls7           weighted -2.04 [-3.25, -0.78]  f1_all -1.14 [-2.23, -0.08]   (no-classes ablation vs reference, both rerun at seed 7)
+v_ref_cls7             - stored_ref_seed7     weighted +1.97 [1.02, 2.95]  f1_all +0.58 [-0.23, 1.45]   (reference seed 7: rerun vs stored)
+check_noclasses_cls7   - stored_abl_noclasses weighted -1.68 [-2.72, -0.69]  f1_all -0.58 [-1.52, 0.38]   (no-classes ablation seed 7: rerun vs stored)
+stored_abl_noclasses   - stored_ref_seed7     weighted +1.61 [0.38, 2.87]  f1_all +0.03 [-1.04, 1.19]   (stored no-classes vs stored reference, seed 7)
+v_ref                  - sandwich             weighted +0.47 [-0.49, 1.47]  f1_all +0.63 [-0.2, 1.5]   (reference seed 13: rerun vs stored)
+v_better_fusion        - v_ref                weighted +1.26 [0.31, 2.2]  f1_all +0.71 [-0.13, 1.52]   (retriever fusion vs its base (rerun seed 13))
+v_ref_cls7             - sandwich             weighted +1.15 [0.13, 2.2]  f1_all +0.36 [-0.56, 1.32]   (reference seed 7 rerun vs stored seed-13 reference)
